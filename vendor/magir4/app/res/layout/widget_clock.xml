@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the panel is a picture; the time is text in our segment font, so that the system ticks the seconds -->
+<!-- the id and clipToOutline keep the launcher from rounding the panel's corners off -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" android:clipToOutline="true"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+<FrameLayout android:id="@+id/clock"
+    android:layout_width="340dp" android:layout_height="142dp" android:layout_gravity="center_horizontal|top">
+    <ImageView android:id="@+id/panel" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:contentDescription="MAGI-R4 clock" />
+    <TextView android:id="@+id/ghost_time"
+        android:layout_width="171dp" android:layout_height="60dp" android:layout_marginStart="10dp" android:layout_marginTop="42dp"
+        android:fontFamily="magi-seg" android:textSize="60dp" android:gravity="end" android:includeFontPadding="false"
+        android:maxLines="1" android:text="88:88" />
+    <TextView android:id="@+id/ghost_seconds"
+        android:layout_width="61dp" android:layout_height="40dp" android:layout_marginStart="181dp" android:layout_marginTop="62dp"
+        android:fontFamily="magi-seg" android:textSize="40dp" android:gravity="end" android:includeFontPadding="false"
+        android:maxLines="1" android:text=":88" />
+    <TextClock android:id="@+id/time"
+        android:layout_width="171dp" android:layout_height="60dp" android:layout_marginStart="10dp" android:layout_marginTop="42dp"
+        android:fontFamily="magi-seg" android:textSize="60dp" android:gravity="end" android:includeFontPadding="false"
+        android:maxLines="1" android:format12Hour="h:mm" android:format24Hour="H:mm" />
+    <TextClock android:id="@+id/seconds"
+        android:layout_width="61dp" android:layout_height="40dp" android:layout_marginStart="181dp" android:layout_marginTop="62dp"
+        android:fontFamily="magi-seg" android:textSize="40dp" android:gravity="end" android:includeFontPadding="false"
+        android:maxLines="1" android:format12Hour=":ss" android:format24Hour=":ss" />
+</FrameLayout>
+</FrameLayout>

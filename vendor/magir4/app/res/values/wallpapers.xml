@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wp_magir4" translatable="false">MAGI-R4</string>
+    <string name="wp_phosphor" translatable="false">MAGI-R4 phosphor</string>
 </resources>

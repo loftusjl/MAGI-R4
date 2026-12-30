@@ -1,6 +1,13 @@
 android_app {
     name: "Magir4Audio",
-    srcs: ["src/**/*.java"],
+    // no phone and no camera: these stay out of the image (Jelly is the browser)
+    overrides: ["Dialer", "messaging", "Contacts", "Recorder", "Aperture", "ApertureLensLauncher", "Stk",
+        // phone-only services, and a second equaliser beside our sound tuning
+        "CellBroadcastLegacyApp", "ImsServiceEntitlement", "AudioFX",
+        // LineageOS's wallpapers: the picker shows ours
+        "Backgrounds"],
+    // MagiPanel is SystemUI's: the lock screen clocks and the widget are drawn by the same code
+    srcs: ["src/**/*.java", ":magi-clock-panel"],
     resource_dirs: ["res"],
     platform_apis: true,
     certificate: "platform",
