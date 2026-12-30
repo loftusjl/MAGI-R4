@@ -1,0 +1,35 @@
+diff --git a/media/libaudiohal/impl/DeviceHalHidl.cpp b/media/libaudiohal/impl/DeviceHalHidl.cpp
+index 883bd08..ac5f031 100644
+--- a/media/libaudiohal/impl/DeviceHalHidl.cpp
++++ b/media/libaudiohal/impl/DeviceHalHidl.cpp
+@@ -137,24 +137,14 @@ status_t DeviceHalHidl::setVoiceVolume(float volume) {
+     return processReturn("setVoiceVolume", mPrimaryDevice->setVoiceVolume(volume));
+ }
+ 
+-status_t DeviceHalHidl::setMasterVolume(float volume) {
+-    TIME_CHECK();
+-    if (mDevice == 0) return NO_INIT;
+-    return processReturn("setMasterVolume", mDevice->setMasterVolume(volume));
++// MAGI-R4: HiBy's HAL writes master volume into the DAC's volume (1.0 = DAC 100, over whatever was set) and reports
++// 0.4, which silences Bluetooth. Say it has no master volume: AudioFlinger then applies it in software, starting at 1.0.
++status_t DeviceHalHidl::setMasterVolume(float volume __unused) {
++    return INVALID_OPERATION;
+ }
+ 
+-status_t DeviceHalHidl::getMasterVolume(float *volume) {
+-    TIME_CHECK();
+-    if (mDevice == 0) return NO_INIT;
+-    Result retval;
+-    Return<void> ret = mDevice->getMasterVolume(
+-            [&](Result r, float v) {
+-                retval = r;
+-                if (retval == Result::OK) {
+-                    *volume = v;
+-                }
+-            });
+-    return processReturn("getMasterVolume", ret, retval);
++status_t DeviceHalHidl::getMasterVolume(float *volume __unused) {
++    return INVALID_OPERATION;
+ }
+ 
+ status_t DeviceHalHidl::setMode(audio_mode_t mode) {

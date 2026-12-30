@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config>
+    <!-- not "stopped" until first opened: it must hear BOOT_COMPLETED to restore the sound tuning -->
+    <initial-package-state package="org.magir4.audio" stopped="false" />
+</config>

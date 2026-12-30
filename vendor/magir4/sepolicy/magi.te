@@ -1,0 +1,80 @@
+# MAGI-R4. HiBy's domains exist only in its vendor policy, so they are named through Android's shared attributes.
+type magi_mix, domain, coredomain;
+type magi_mix_exec, system_file_type, exec_type, file_type;
+init_daemon_domain(magi_mix)
+allow magi_mix shell_exec:file rx_file_perms;
+allow magi_mix system_file:file rx_file_perms;
+allow magi_mix audio_device:dir r_dir_perms;
+allow magi_mix audio_device:chr_file rw_file_perms;
+
+# battery: HiBy's health HAL reads the CW2015 / MP2731 nodes (generic sysfs) and HiBy's properties
+allow hal_health_server sysfs:file r_file_perms;
+allow hal_health_server sysfs:dir r_dir_perms;
+allow hal_health_server vendor_property_type:file { read open getattr map };
+# ... and publishes charging state for HiBy's light rules (refused until granted: seen on the R4)
+allow hal_health_server property_socket:sock_file write;
+allow hal_health_server init:unix_stream_socket connectto;
+allow hal_health_server vendor_property_type:property_service set;
+
+# HiBy's audio HAL publishes vendor.audio.hiby.* (sample rate, quality)
+allow hal_audio_server property_socket:sock_file write;
+allow hal_audio_server init:unix_stream_socket connectto;
+allow hal_audio_server vendor_property_type:property_service set;
+
+system_internal_prop(magi_prop)
+set_prop(system_server, magi_prop)
+set_prop(system_app, magi_prop)
+
+# trials: read our settings over adb
+userdebug_or_eng(`
+  get_prop(shell, magi_prop)
+')
+
+# MAGI-R4 Audio (platform-signed app)
+set_prop(platform_app, magi_prop)
+
+# the charger's input switch, and nothing else in its directory (USB audio charging guard, magi.rc)
+type sysfs_magi_charger, fs_type, sysfs_type;
+allow init sysfs_magi_charger:file rw_file_perms;
+
+# USB DAC bridge: reads HiBy's stream and plays it like any app would
+type magi_uacd, domain, coredomain;
+type magi_uacd_exec, system_file_type, exec_type, file_type;
+init_daemon_domain(magi_uacd)
+allow magi_uacd audio_device:dir r_dir_perms;
+allow magi_uacd audio_device:chr_file rw_file_perms;
+set_prop(magi_uacd, magi_prop)
+binder_use(magi_uacd)
+binder_call(magi_uacd, audioserver)
+binder_call(audioserver, magi_uacd)
+allow magi_uacd audioserver_service:service_manager find;
+
+# init frees memory before the USB audio gadget is linked
+type proc_magi_compact, fs_type, proc_type;
+allow init proc_magi_compact:file rw_file_perms;
+
+# AAudio looks up both when the DAC starts
+allow magi_uacd { audio_service mediametrics_service }:service_manager find;
+
+# CPU mode (persist.magi.cpu) writes the governor
+allow init sysfs_devices_system_cpu:file w_file_perms;
+
+# the audio policy copy: magi-policy.sh writes it, audioserver reads it
+type magi_audio_data_file, file_type, data_file_type, core_data_file_type;
+allow magi_mix toolbox_exec:file rx_file_perms;
+allow magi_mix magi_audio_data_file:dir rw_dir_perms;
+allow magi_mix magi_audio_data_file:{ file lnk_file } create_file_perms;
+allow magi_mix system_data_file:dir search;
+get_prop(magi_mix, magi_prop)
+set_prop(magi_mix, magi_prop)
+allow audioserver magi_audio_data_file:dir r_dir_perms;
+allow audioserver magi_audio_data_file:{ file lnk_file } r_file_perms;
+
+# Widevine L3 (personal builds; tools/widevine.py). Vendor stays HiBy's, so the service runs from system_ext.
+type magi_widevine, domain, coredomain;
+type magi_widevine_exec, system_file_type, exec_type, file_type;
+init_daemon_domain(magi_widevine)
+hal_server_domain(magi_widevine, hal_drm)
+type magi_widevine_data_file, file_type, data_file_type, core_data_file_type;
+allow magi_widevine magi_widevine_data_file:dir create_dir_perms;
+allow magi_widevine magi_widevine_data_file:file create_file_perms;

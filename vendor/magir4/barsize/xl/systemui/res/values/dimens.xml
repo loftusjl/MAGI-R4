@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="status_bar_clock_size">22sp</dimen>
+    <dimen name="status_bar_icon_size_sp">34sp</dimen>
+    <dimen name="status_bar_battery_icon_height">20sp</dimen>
+    <dimen name="status_bar_battery_icon_width">12sp</dimen>
+    <dimen name="status_bar_wifi_signal_size">23sp</dimen>
+    <dimen name="signal_icon_size">23dp</dimen>
+</resources>

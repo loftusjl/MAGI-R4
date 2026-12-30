@@ -1,0 +1,141 @@
+sh_binary {
+    name: "magi-mix.sh",
+    src: "init/magi-mix.sh",
+    system_ext_specific: true,
+    init_rc: ["init/magi.rc"],
+}
+
+sh_binary {
+    name: "magi-policy.sh",
+    src: "init/magi-policy.sh",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "magi_audio_policy_configuration.xml",
+    src: "audio/audio_policy_configuration.xml",
+    filename: "audio_policy_configuration.xml",
+    sub_dir: "magi",
+    system_ext_specific: true,
+}
+
+install_symlink {
+    name: "magi_audio_policy_volumes_link",
+    installed_location: "etc/magi/audio_policy_volumes.xml",
+    symlink_target: "/vendor/etc/audio_policy_volumes.xml",
+    system_ext_specific: true,
+}
+
+install_symlink {
+    name: "magi_default_volume_tables_link",
+    installed_location: "etc/magi/default_volume_tables.xml",
+    symlink_target: "/vendor/etc/default_volume_tables.xml",
+    system_ext_specific: true,
+}
+
+install_symlink {
+    name: "magi_r_submix_audio_policy_configuration_link",
+    installed_location: "etc/magi/r_submix_audio_policy_configuration.xml",
+    symlink_target: "/vendor/etc/r_submix_audio_policy_configuration.xml",
+    system_ext_specific: true,
+}
+
+// R4 as a USB DAC: plays what the computer sends (HiBy's /dev/uac_sa) through Android, so it gets HiBy's DSP
+cc_binary {
+    name: "magir4-uacd",
+    srcs: ["uacd/magir4_uacd.c"],
+    cflags: ["-Wall", "-Wno-unused-parameter", "-Wno-unused-function", "-Wno-unused-variable", "-Wno-sign-compare"],
+    shared_libs: ["libaaudio"],
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "magi-default-permissions.xml",
+    src: "permissions/magi-default-permissions.xml",
+    sub_dir: "default-permissions",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "magi-sysconfig.xml",
+    src: "permissions/magi-sysconfig.xml",
+    sub_dir: "sysconfig",
+    system_ext_specific: true,
+}
+
+// the large and extra-large top bar (MAGI-R4 Audio, Themes)
+runtime_resource_overlay {
+    name: "MagiBarLargeAndroid",
+    manifest: "barsize/large/android/AndroidManifest.xml",
+    resource_dirs: ["barsize/large/android/res"],
+    certificate: "platform",
+    system_ext_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "MagiBarLargeSystemui",
+    manifest: "barsize/large/systemui/AndroidManifest.xml",
+    resource_dirs: ["barsize/large/systemui/res"],
+    certificate: "platform",
+    system_ext_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "MagiBarXlAndroid",
+    manifest: "barsize/xl/android/AndroidManifest.xml",
+    resource_dirs: ["barsize/xl/android/res"],
+    certificate: "platform",
+    system_ext_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "MagiBarXlSystemui",
+    manifest: "barsize/xl/systemui/AndroidManifest.xml",
+    resource_dirs: ["barsize/xl/systemui/res"],
+    certificate: "platform",
+    system_ext_specific: true,
+}
+
+// Lawnchair (os/build.sh copies the release APK in), the home screen. Privileged so that it can also be the
+// recent-apps screen, but it is not: 16 Beta 1 never finishes the recents animation on Android 16 QPR2 and everything
+// stays hidden behind it (seen on the R4, 2026-12-29). Recents stays Launcher3's (config_recentsComponentName).
+android_app_import {
+    name: "Lawnchair",
+    apk: "apps/Lawnchair.apk",
+    presigned: true,
+    preprocessed: true,
+    // the release APK's dex is compressed; repacking it would break its signature
+    skip_preprocessed_apk_checks: true,
+    privileged: true,
+    system_ext_specific: true,
+    optional_uses_libs: ["androidx.window.extensions", "androidx.window.sidecar"],
+    required: ["privapp-permissions-app.lawnchair.xml"],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-app.lawnchair.xml",
+    src: "permissions/privapp-permissions-app.lawnchair.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "Magir4FontInter",
+    manifest: "overlay/font/AndroidManifest.xml",
+    resource_dirs: ["overlay/font/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "Magir4CornersAndroid",
+    manifest: "overlay/corners_android/AndroidManifest.xml",
+    resource_dirs: ["overlay/corners_android/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "Magir4CornersSystemUI",
+    manifest: "overlay/corners_systemui/AndroidManifest.xml",
+    resource_dirs: ["overlay/corners_systemui/res"],
+    product_specific: true,
+}

@@ -1,0 +1,175 @@
+# MAGI-R4: settings and boot choices, all as init property triggers (no polling service).
+# persist.magi.* triggers also fire at boot, so saved settings are applied again by themselves.
+
+on property:sys.magi.dac_l=*
+    exec u:r:magi_mix:s0 root audio -- /system_ext/bin/magi-mix.sh Left ${sys.magi.dac_l}
+
+on property:sys.magi.dac_r=*
+    exec u:r:magi_mix:s0 root audio -- /system_ext/bin/magi-mix.sh Right ${sys.magi.dac_r}
+
+# the gain in force: the headphone one, or the line-out one while on line out (worked out by AudioService)
+on property:sys.magi.gain_now=*
+    setprop vendor.audio.hiby.hw.gain ${sys.magi.gain_now}
+
+on property:persist.magi.filter=*
+    setprop vendor.audio.hiby.hw.digital_filter ${persist.magi.filter}
+
+on property:persist.magi.timbre=*
+    setprop vendor.audio.hiby.hw.balpo_po_t_n ${persist.magi.timbre}
+
+on property:persist.magi.class=*
+    setprop vendor.audio.hiby.hw.balpo_po_a_ab ${persist.magi.class}
+
+on property:persist.magi.power=*
+    setprop vendor.audio.hiby.hw.power_p_pplus ${persist.magi.power}
+
+on property:persist.magi.out44=*
+    setprop vendor.audio.hiby.hw.bal_po_lo_switch ${persist.magi.out44}
+
+on property:persist.magi.dsd_comp=*
+    setprop vendor.audio.hiby.hw.dsd_compensate ${persist.magi.dsd_comp}
+
+on property:persist.magi.dsd_digital=*
+    setprop vendor.audio.hiby.hw.dsd_digital_filter ${persist.magi.dsd_digital}
+
+on property:persist.magi.dsd_filter=*
+    setprop vendor.audio.hiby.hw.dsd_filter ${persist.magi.dsd_filter}
+
+on property:persist.magi.dsd_bit=*
+    setprop vendor.audio.hiby.hw.dsd_bit ${persist.magi.dsd_bit}
+
+on property:persist.magi.mqa=*
+    setprop vendor.audio.hw.mqa_enable ${persist.magi.mqa}
+
+on property:persist.magi.gain_lock=*
+    setprop vendor.audio.hw.gain_lock ${persist.magi.gain_lock}
+
+on property:persist.magi.volume_lock=*
+    setprop vendor.audio.hw.volume_lock ${persist.magi.volume_lock}
+
+on property:persist.magi.remote=*
+    setprop vendor.audio.hw.earpods_enable ${persist.magi.remote}
+
+on property:persist.magi.knob_reverse=*
+    setprop vendor.audio.hw.ring_vol_reverse ${persist.magi.knob_reverse}
+
+on property:persist.magi.charge_limit=*
+    setprop persist.vendor.usb.charging.protect_percent ${persist.magi.charge_limit}
+
+# status lights: HiBy's own rules draw them (init.hiby.led.rc)
+on property:sys.magi.charging=*
+    setprop vendor.audio.hiby.charging ${sys.magi.charging}
+
+# custom lights: MAGI-R4 Audio decides, init writes (an app may not). "custom" matches none of HiBy's rules.
+on property:persist.magi.led=custom
+    setprop vendor.audio.hiby.hw.led custom
+    setprop vendor.audio.hiby.hw.led_gpio custom
+
+on property:sys.magi.led_raw=*
+    write /sys/bus/i2c/devices/i2c-2/2-0030/leds/sgm31324-leds/write_pattern ${sys.magi.led_raw}
+
+# the driver ignores the index it already has: 0 first
+on property:sys.magi.led_idx=*
+    write /sys/bus/i2c/devices/i2c-2/2-0030/leds/sgm31324-leds/led_pattern 0
+    write /sys/bus/i2c/devices/i2c-2/2-0030/leds/sgm31324-leds/led_pattern ${sys.magi.led_idx}
+
+on property:sys.magi.led_back=*
+    write /sys/devices/platform/soc/soc:leds/led_enable ${sys.magi.led_back}
+
+on property:persist.magi.led=off
+    setprop vendor.audio.hiby.hw.led off
+    setprop vendor.audio.hiby.hw.led_gpio off
+
+on property:persist.magi.led=on
+    setprop vendor.audio.hiby.hw.led on
+    setprop vendor.audio.hiby.hw.led_gpio on
+
+# USB audio gear that supplies power: don't draw it (see MagiUsbCharge); a restart starts clean
+on property:sys.magi.usb_nocharge=*
+    write /sys/class/power_supply/mp2731-charger/input_suspend ${sys.magi.usb_nocharge}
+
+on boot
+    write /sys/class/power_supply/mp2731-charger/input_suspend 0
+
+on early-boot
+    # no modem: any other value than HiBy's "dsds" stops com.android.phone looping on 1.2 cores
+    setprop persist.radio.multisim.config ssss
+    # EU volume cap: reset the headphone volume at every boot
+    setprop audio.safemedia.bypass true
+
+# HiBy's post-boot script puts every core on "performance"; undo it once that script has finished
+on property:init.svc.qcom-post-boot=stopped
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor ${persist.magi.cpu:-schedutil}
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor ${persist.magi.cpu:-schedutil}
+
+on property:persist.magi.cpu=*
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor ${persist.magi.cpu}
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor ${persist.magi.cpu}
+
+on post-fs-data
+    # the R4 reports the jack on the h2w switch; vndk-detect (post-fs) turns input-event detection on for Qualcomm
+    setprop persist.sys.overlay.devinputjack false
+    mkdir /data/misc/magi_audio 0755 root root
+    exec u:r:magi_mix:s0 root audio -- /system_ext/bin/magi-policy.sh
+
+# output sample rate and bit-perfect: rewrite the policy; audioserver reads it when it starts
+on property:persist.magi.out_rate=*
+    exec u:r:magi_mix:s0 root audio -- /system_ext/bin/magi-policy.sh
+
+on property:persist.magi.bit_perfect=*
+    exec u:r:magi_mix:s0 root audio -- /system_ext/bin/magi-policy.sh
+
+on property:sys.magi.policy=*
+    restart audioserver
+
+# R4 as USB DAC (asked for by MAGI-R4 Audio; sys. properties, so a restart always leaves the mode).
+# The vendor's init.qcom.usb.rc builds the UAC2 gadget from sys.usb.config=audio[_nopower][,adb].
+service magi_uacd /system_ext/bin/magir4-uacd
+    class late_start
+    user root
+    group audio
+    disabled
+    oneshot
+    stdio_to_kmsg
+
+on property:sys.magi.usb_dac=1
+    setprop vendor.usb.port_type sink
+    setprop vendor.usb.charging.enabled ${sys.magi.usb_charge}
+    # HiBy's UAC2 function takes one big buffer without compacting memory first: make it smaller and make room
+    write /config/usb_gadget/g1/functions/uac2.0/samples_buf_max_num 8
+    write /proc/sys/vm/drop_caches 3
+    write /proc/sys/vm/compact_memory 1
+    setprop sys.usb.config ${sys.magi.usb_cfg}
+    start magi_uacd
+
+on property:sys.magi.usb_dac=0
+    stop magi_uacd
+    setprop sys.usb.config ${sys.magi.usb_cfg}
+    setprop vendor.usb.port_type dual
+    setprop vendor.usb.charging.enabled 1
+
+# Bluetooth receiver: the stack reads these as it starts (MAGI-R4 Audio restarts it)
+on property:sys.magi.bt_sink=1
+    setprop bluetooth.profile.a2dp.source.enabled false
+    setprop bluetooth.profile.a2dp.sink.enabled true
+    setprop bluetooth.profile.avrcp.target.enabled false
+    setprop bluetooth.profile.avrcp.controller.enabled true
+    setprop persist.vendor.service.bt.a2dp.sink true
+
+on property:sys.magi.bt_sink=0
+    setprop bluetooth.profile.a2dp.sink.enabled false
+    setprop bluetooth.profile.a2dp.source.enabled true
+    setprop bluetooth.profile.avrcp.controller.enabled false
+    setprop bluetooth.profile.avrcp.target.enabled true
+    setprop persist.vendor.service.bt.a2dp.sink false
+
+# what HiBy's driver says is playing, copied where the audio app may read it
+on property:vendor.audio.hiby.hw.sample_rate=*
+    setprop sys.magi.rate ${vendor.audio.hiby.hw.sample_rate}
+
+on property:vendor.audio.hiby.hw.sample_quality=*
+    setprop sys.magi.quality ${vendor.audio.hiby.hw.sample_quality}
+
+# unplugging ends line out (WiredAccessoryManager): the headphone gain is back
+on property:persist.magi.lineout=false
+    setprop sys.magi.gain_now ${persist.magi.gain:-low}

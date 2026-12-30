@@ -1,0 +1,12 @@
+diff --git a/res/layout/live_wallpaper_base.xml b/res/layout/live_wallpaper_base.xml
+index dfbd212..237d383 100644
+--- a/res/layout/live_wallpaper_base.xml
++++ b/res/layout/live_wallpaper_base.xml
+@@ -17,6 +17,7 @@
+ <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
++    android:fitsSystemWindows="true"
+     android:paddingLeft="@dimen/screen_margin_sides"
+     android:paddingRight="@dimen/screen_margin_sides">
+     <ListView

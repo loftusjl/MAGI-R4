@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- launcher icon of MAGI-R4 Audio and the MAGI-R4 badge: angular headphones with signal bars on an octagon -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#141018" android:pathData="M14,2H34L46,14V34L34,46H14L2,34V14Z" />
+    <path android:strokeColor="#FF7300" android:strokeWidth="3.6" android:pathData="M11,27V17L18,10H30L37,17V27" />
+    <path android:fillColor="#FF7300"
+        android:pathData="M10,24H16V39H10L7,36V27Z M38,24H32V39H38L41,36V27Z" />
+    <path android:fillColor="#141018" android:pathData="M11,27H13V36H11Z M35,27H37V36H35Z" />
+    <path android:fillColor="#7CFF3A"
+        android:pathData="M18.2,29H19.7V34H18.2Z M20.7,27H22.2V36H20.7Z M23.2,25H24.7V38H23.2Z M25.7,27H27.2V36H25.7Z M28.2,29H29.7V34H28.2Z" />
+</vector>

@@ -1,0 +1,44 @@
+// Widevine L3, only present in personal builds: tools/widevine.py adds the files under blobs/ from Google's firmware.
+cc_prebuilt_binary {
+    name: "android.hardware.drm@1.3-service.widevine-magi",
+    stem: "android.hardware.drm@1.3-service.widevine",
+    srcs: ["blobs/android.hardware.drm@1.3-service.widevine"],
+    relative_install_path: "hw",
+    init_rc: ["magi-widevine.rc"],
+    vintf_fragments: ["magi-widevine.xml"],
+    system_ext_specific: true,
+    compile_multilib: "64",
+    check_elf_files: false,
+    strip: { none: true },
+}
+
+cc_prebuilt_library_shared {
+    name: "magiwv_libwvhidl",
+    stem: "libwvhidl",
+    srcs: ["blobs/libwvhidl.so"],
+    system_ext_specific: true,
+    compile_multilib: "64",
+    check_elf_files: false,
+    strip: { none: true },
+}
+
+// the Android 11 crypto library it was built against (AOSP's VNDK 30), under its own name
+cc_prebuilt_library_shared {
+    name: "magiwv_libcryptv",
+    stem: "libcryptv",
+    srcs: ["blobs/libcryptv.so"],
+    system_ext_specific: true,
+    compile_multilib: "64",
+    check_elf_files: false,
+    strip: { none: true },
+}
+
+cc_prebuilt_library_shared {
+    name: "magiwv_libprotobuf-cpp-lite-3.9.1",
+    stem: "libprotobuf-cpp-lite-3.9.1",
+    srcs: ["blobs/libprotobuf-cpp-lite-3.9.1.so"],
+    system_ext_specific: true,
+    compile_multilib: "64",
+    check_elf_files: false,
+    strip: { none: true },
+}

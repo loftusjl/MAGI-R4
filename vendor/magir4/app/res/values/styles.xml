@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The theme's colours (Android's system colours, set per theme by magir4d.sh) for the window and dialogs. -->
+<resources>
+    <style name="Hiby" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@android:color/system_accent1_100</item>
+        <item name="android:windowBackground">@android:color/system_neutral1_900</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:alertDialogTheme">@style/HibyDialog</item>
+    </style>
+
+    <style name="HibyDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@android:color/system_accent1_100</item>
+        <item name="android:colorBackgroundFloating">@android:color/system_neutral1_800</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/HibyDialogButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/HibyDialogButton</item>
+    </style>
+
+    <style name="HibyDialogButton" parent="android:Widget.Material.Button.Borderless.Colored">
+        <item name="android:textAllCaps">false</item>
+    </style>
+</resources>

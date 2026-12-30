@@ -1,0 +1,11 @@
+/(system_ext|system/system_ext)/bin/magi-mix\.sh    u:object_r:magi_mix_exec:s0
+/(system_ext|system/system_ext)/bin/magir4-uacd     u:object_r:magi_uacd_exec:s0
+# HiBy's UAC2 stream (USB DAC mode)
+/(system_ext|system/system_ext)/bin/magi-policy\.sh u:object_r:magi_mix_exec:s0
+# the audio policy we rewrite (sample rate, bit-perfect)
+/data/misc/magi_audio(/.*)?                        u:object_r:magi_audio_data_file:s0
+# HiBy's UAC2 stream (USB DAC mode)
+/dev/uac_sa                                         u:object_r:audio_device:s0
+# Widevine
+/(system_ext|system/system_ext)/bin/hw/android\.hardware\.drm@1\.3-service\.widevine u:object_r:magi_widevine_exec:s0
+/data/misc/magidrm(/.*)?                           u:object_r:magi_widevine_data_file:s0

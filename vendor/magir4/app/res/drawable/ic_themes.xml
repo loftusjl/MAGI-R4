@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- launcher icon of MAGI-R4 Themes: three octagon swatches -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#141018" android:pathData="M14,2H34L46,14V34L34,46H14L2,34V14Z" />
+    <path android:fillColor="#7CFF3A" android:pathData="M12,12H19L23,16V23L19,27H12L8,23V16Z" />
+    <path android:fillColor="#FFC93C" android:pathData="M29,12H36L40,16V23L36,27H29L25,23V16Z" />
+    <path android:fillColor="#E8112D" android:pathData="M20.5,25H27.5L31.5,29V36L27.5,40H20.5L16.5,36V29Z" />
+</vector>

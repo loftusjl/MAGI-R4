@@ -1,0 +1,4 @@
+genfscon sysfs /devices/platform/soc/4c80000.i2c/i2c-2/2-004b/power_supply/mp2731-charger/input_suspend u:object_r:sysfs_magi_charger:s0
+genfscon proc /sys/vm/compact_memory u:object_r:proc_magi_compact:s0
+genfscon sysfs /devices/platform/soc/4c80000.i2c/i2c-2/2-0030/leds u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/soc/soc:leds/led_enable u:object_r:sysfs_leds:s0

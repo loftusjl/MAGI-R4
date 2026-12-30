@@ -1,0 +1,12 @@
+android_app {
+    name: "Magir4Audio",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    platform_apis: true,
+    certificate: "platform",
+    system_ext_specific: true,
+    // apksig (the icon pack's signer) reads its own annotations, which shrinking removes
+    optimize: {
+        enabled: false,
+    },
+}

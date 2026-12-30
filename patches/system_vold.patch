@@ -1,0 +1,20 @@
+diff --git a/fs/Exfat.cpp b/fs/Exfat.cpp
+index e2c4713..2ef62ff 100644
+--- a/fs/Exfat.cpp
++++ b/fs/Exfat.cpp
+@@ -41,6 +41,15 @@ bool IsSupported() {
+ }
+ 
+ status_t Check(const std::string& source) {
++    // MAGI-R4: a large card takes longer to check than vold waits, and then never mounts. Look first without
++    // writing (safe to stop part way); mount if that runs out of time; repair only when it finds something.
++    std::vector<std::string> look = {kFsckPath, "-n", source};
++    int seen = ForkExecvpTimeout(look, std::chrono::seconds(15), sFsckUntrustedContext);
++    if (seen == 0 || seen == ETIMEDOUT) {
++        if (seen == ETIMEDOUT) LOG(WARNING) << "exFAT check still running, mounting without it";
++        return 0;
++    }
++
+     std::vector<std::string> cmd;
+     cmd.push_back(kFsckPath);
+     cmd.push_back("-y");

@@ -1,0 +1,644 @@
+{
+ "hiby": {
+  "name": "HiBy stock",
+  "colors": {
+   "background": "#191c1e",
+   "background-alternate": "#1c1c1e",
+   "foreground": "#ffffff",
+   "foreground-muted": "#9a9a9e",
+   "primary": "#ff7300",
+   "primary-muted": "#7a3700",
+   "surface": "#202020",
+   "surface-foreground": "#ffffff",
+   "line": "#3a3a3c",
+   "state-error": "#e8112d",
+   "state-warning": "#ff8d1a",
+   "state-success": "#1ac951",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "contrast": {
+   "on-primary": "#000000"
+  }
+ },
+ "default": {
+  "name": "M4RT33 Default",
+  "colors": {
+   "background": "#0d0f13",
+   "background-alternate": "#171a21",
+   "foreground": "#eef1f6",
+   "foreground-muted": "#8891a4",
+   "primary": "#4ade80",
+   "primary-muted": "#166534",
+   "surface": "#171a21",
+   "surface-foreground": "#eef1f6",
+   "line": "#242833",
+   "state-error": "#f87171",
+   "state-warning": "#f59e0b",
+   "state-success": "#4ade80",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(0, 0, 0, 0.45)",
+   "shadow": "rgba(0, 0, 0, 0.55)",
+   "hairline": "rgba(255, 255, 255, 0.05)"
+  },
+  "contrast": {
+   "on-primary": "#06210f",
+   "on-warning": "#3a2600",
+   "on-media": "#ffffff"
+  },
+  "backdrop": {
+   "gradient": false,
+   "sun": false,
+   "horizon": false,
+   "horizon-y": 82,
+   "from": "#0d0f13",
+   "to": "#0d0f13",
+   "sun-from": "#ffe66d",
+   "sun-to": "#ff2e88",
+   "grid": "#26ffe6"
+  }
+ },
+ "synthwave": {
+  "name": "Synthwave",
+  "colors": {
+   "background": "#150726",
+   "background-alternate": "#241040",
+   "foreground": "#f7e9ff",
+   "foreground-muted": "#a98fc4",
+   "primary": "#ff2e88",
+   "primary-muted": "#7a1246",
+   "surface": "#1e0b33",
+   "surface-foreground": "#f7e9ff",
+   "line": "#3a1c5c",
+   "state-error": "#ff5c5c",
+   "state-warning": "#ffb703",
+   "state-success": "#26ffe6",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(10, 0, 20, 0.6)",
+   "shadow": "rgba(255, 46, 136, 0.25)",
+   "hairline": "rgba(255, 255, 255, 0.06)"
+  },
+  "contrast": {
+   "on-primary": "#22000f",
+   "on-warning": "#241000",
+   "on-media": "#ffffff"
+  },
+  "backdrop": {
+   "gradient": true,
+   "sun": true,
+   "horizon": true,
+   "horizon-y": 82,
+   "from": "#1b0736",
+   "to": "#c2246e",
+   "sun-from": "#ffe66d",
+   "sun-to": "#ff2e88",
+   "grid": "#26ffe6"
+  }
+ },
+ "amber": {
+  "name": "Amber CRT",
+  "colors": {
+   "background": "#0d0a05",
+   "background-alternate": "#1a1409",
+   "foreground": "#ffd28a",
+   "foreground-muted": "#a8823f",
+   "primary": "#ffb000",
+   "primary-muted": "#6b4a00",
+   "surface": "#171006",
+   "surface-foreground": "#ffd28a",
+   "line": "#33260f",
+   "state-error": "#ff6b3d",
+   "state-warning": "#ffb000",
+   "state-success": "#b5e61d",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(0, 0, 0, 0.55)",
+   "shadow": "rgba(0, 0, 0, 0.6)",
+   "hairline": "rgba(255, 176, 0, 0.08)"
+  },
+  "contrast": {
+   "on-primary": "#241800",
+   "on-warning": "#241800",
+   "on-media": "#ffffff"
+  }
+ },
+ "cassette": {
+  "name": "Cassette Futurism",
+  "colors": {
+   "background": "#17130f",
+   "background-alternate": "#241d16",
+   "foreground": "#f0e2c8",
+   "foreground-muted": "#a08d70",
+   "primary": "#e2703a",
+   "primary-muted": "#5e2c12",
+   "surface": "#221b14",
+   "surface-foreground": "#f0e2c8",
+   "line": "#3b2f23",
+   "state-error": "#c94f3d",
+   "state-warning": "#e0a83c",
+   "state-success": "#7fa650",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(12, 8, 4, 0.6)",
+   "shadow": "rgba(0, 0, 0, 0.6)",
+   "hairline": "rgba(240, 226, 200, 0.07)"
+  },
+  "contrast": {
+   "on-primary": "#1a0c04",
+   "on-warning": "#1a1200",
+   "on-media": "#ffffff"
+  },
+  "backdrop": {
+   "gradient": true,
+   "sun": false,
+   "horizon": true,
+   "horizon-y": 68,
+   "from": "#17130f",
+   "to": "#3a2415",
+   "sun-from": "#e0a83c",
+   "sun-to": "#e2703a",
+   "grid": "#e2703a"
+  }
+ },
+ "daylight": {
+  "name": "Daylight",
+  "colors": {
+   "background": "#f6f7f9",
+   "background-alternate": "#eceef2",
+   "foreground": "#15181d",
+   "foreground-muted": "#5b6472",
+   "primary": "#1f7a4d",
+   "primary-muted": "#a8dcc0",
+   "surface": "#ffffff",
+   "surface-foreground": "#15181d",
+   "line": "#dde1e7",
+   "state-error": "#c0392b",
+   "state-warning": "#b7791f",
+   "state-success": "#1f7a4d",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(0, 0, 0, 0.35)",
+   "shadow": "rgba(0, 0, 0, 0.18)",
+   "hairline": "rgba(0, 0, 0, 0.08)"
+  },
+  "contrast": {
+   "on-primary": "#ffffff",
+   "on-warning": "#ffffff",
+   "on-media": "#ffffff"
+  }
+ },
+ "cyberpunk": {
+  "name": "Cyberpunk Red Terminal",
+  "colors": {
+   "background": "#080404",
+   "background-alternate": "#0c0606",
+   "foreground": "#ff2d2d",
+   "foreground-muted": "#b41e1e",
+   "primary": "#ff1414",
+   "primary-muted": "#7a0a0a",
+   "surface": "#140808",
+   "surface-foreground": "#ff3c3c",
+   "line": "#3a1212",
+   "state-error": "#ff3c3c",
+   "state-warning": "#ff8c00",
+   "state-success": "#ff003c",
+   "black": "#000000",
+   "white": "#ffdcdc"
+  },
+  "elevation": {
+   "scrim": "rgba(8, 0, 0, 0.65)",
+   "shadow": "rgba(255, 20, 20, 0.25)",
+   "hairline": "rgba(255, 45, 45, 0.08)"
+  },
+  "contrast": {
+   "on-primary": "#220000",
+   "on-warning": "#241000",
+   "on-media": "#ffffff"
+  }
+ },
+ "dungeon": {
+  "name": "Dungeon Parchment",
+  "colors": {
+   "background": "#0a0808",
+   "background-alternate": "#141010",
+   "foreground": "#e6dcc3",
+   "foreground-muted": "#8f8571",
+   "primary": "#d8232b",
+   "primary-muted": "#6e1216",
+   "surface": "#120e0d",
+   "surface-foreground": "#e6dcc3",
+   "line": "#2e2522",
+   "state-error": "#ff4a45",
+   "state-warning": "#d9a441",
+   "state-success": "#a9b57a",
+   "black": "#000000",
+   "white": "#f1e8d0"
+  },
+  "elevation": {
+   "scrim": "rgba(6, 3, 3, 0.7)",
+   "shadow": "rgba(0, 0, 0, 0.7)",
+   "hairline": "rgba(230, 220, 195, 0.06)"
+  },
+  "contrast": {
+   "on-primary": "#f3ead4",
+   "on-warning": "#251a05",
+   "on-media": "#ffffff"
+  }
+ },
+ "pixel-quest": {
+  "name": "Pixel Quest",
+  "kind": "8bit",
+  "colors": {
+   "background": "#1a1c2c",
+   "background-alternate": "#262b44",
+   "foreground": "#f4f4f4",
+   "foreground-muted": "#94b0c2",
+   "primary": "#ffcd75",
+   "primary-muted": "#7a5c2a",
+   "surface": "#333c57",
+   "surface-foreground": "#f4f4f4",
+   "line": "#566c86",
+   "state-error": "#ef7d57",
+   "state-warning": "#ffcd75",
+   "state-success": "#a7f070",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(10,12,24,0.7)",
+   "shadow": "rgba(0,0,0,0.6)",
+   "hairline": "rgba(255,255,255,0.08)"
+  },
+  "contrast": {
+   "on-primary": "#1a1c2c",
+   "on-warning": "#1a1c2c",
+   "on-media": "#ffffff"
+  },
+  "pixel": {
+   "unit": 3,
+   "edge": "#f4f4f4",
+   "hi": "rgba(255,255,255,0.22)",
+   "lo": "rgba(0,0,0,0.38)",
+   "shadow": "rgba(0,0,0,0.6)",
+   "art": "posterize"
+  }
+ },
+ "gameboy": {
+  "name": "Game Boy",
+  "kind": "8bit",
+  "colors": {
+   "background": "#0f380f",
+   "background-alternate": "#0f380f",
+   "foreground": "#9bbc0f",
+   "foreground-muted": "#8bac0f",
+   "primary": "#9bbc0f",
+   "primary-muted": "#306230",
+   "surface": "#306230",
+   "surface-foreground": "#9bbc0f",
+   "line": "#306230",
+   "state-error": "#9bbc0f",
+   "state-warning": "#9bbc0f",
+   "state-success": "#9bbc0f",
+   "black": "#0f380f",
+   "white": "#9bbc0f"
+  },
+  "elevation": {
+   "scrim": "rgba(15, 56, 15, 0.8)",
+   "shadow": "#0f380f",
+   "hairline": "#306230"
+  },
+  "contrast": {
+   "on-primary": "#0f380f",
+   "on-warning": "#0f380f",
+   "on-media": "#9bbc0f"
+  },
+  "pixel": {
+   "unit": 3,
+   "edge": "#9bbc0f",
+   "hi": "#8bac0f",
+   "lo": "#0f380f",
+   "shadow": "#0f380f",
+   "art": "palette",
+   "palette": [
+    "#0f380f",
+    "#306230",
+    "#8bac0f",
+    "#9bbc0f"
+   ]
+  }
+ },
+ "arcade": {
+  "name": "Arcade Cabinet",
+  "kind": "8bit",
+  "colors": {
+   "background": "#000000",
+   "background-alternate": "#0a0a2e",
+   "foreground": "#ffffff",
+   "foreground-muted": "#9a9ae0",
+   "primary": "#ff55ff",
+   "primary-muted": "#7a1a7a",
+   "surface": "#12123f",
+   "surface-foreground": "#ffffff",
+   "line": "#5555ff",
+   "state-error": "#ff5555",
+   "state-warning": "#ffff55",
+   "state-success": "#55ff55",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(0,0,20,0.75)",
+   "shadow": "rgba(255,85,255,0.35)",
+   "hairline": "rgba(85,255,255,0.12)"
+  },
+  "contrast": {
+   "on-primary": "#000000",
+   "on-warning": "#000000",
+   "on-media": "#ffffff"
+  },
+  "pixel": {
+   "unit": 3,
+   "edge": "#55ffff",
+   "hi": "rgba(255,255,255,0.20)",
+   "lo": "rgba(0,0,0,0.5)",
+   "shadow": "rgba(255,85,255,0.45)",
+   "art": "posterize"
+  }
+ },
+ "stone-keep": {
+  "name": "Stone Keep",
+  "kind": "rpg",
+  "colors": {
+   "background": "#16161b",
+   "background-alternate": "#1d1d23",
+   "foreground": "#eadfc2",
+   "foreground-muted": "#c2b99f",
+   "primary": "#e8903a",
+   "primary-muted": "#7a4a18",
+   "surface": "#3b3b44",
+   "surface-foreground": "#eadfc2",
+   "line": "#5c5c68",
+   "state-error": "#d8523c",
+   "state-warning": "#e8b04a",
+   "state-success": "#8dbb58",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(8,8,12,0.75)",
+   "shadow": "rgba(0,0,0,0.6)",
+   "hairline": "rgba(234,223,194,0.08)"
+  },
+  "contrast": {
+   "on-primary": "#1a0f04",
+   "on-warning": "#1a0f04",
+   "on-media": "#ffffff"
+  },
+  "rpg": {
+   "frame": "stone",
+   "outline": "#000000"
+  }
+ },
+ "gilded-hall": {
+  "name": "Gilded Hall",
+  "kind": "rpg",
+  "colors": {
+   "background": "#1f1109",
+   "background-alternate": "#2a170c",
+   "foreground": "#fbefcf",
+   "foreground-muted": "#dcc592",
+   "primary": "#ffcf5a",
+   "primary-muted": "#8a6a1c",
+   "surface": "#7a4a26",
+   "surface-foreground": "#fbefcf",
+   "line": "#a8733a",
+   "state-error": "#ff7a5c",
+   "state-warning": "#ffcf5a",
+   "state-success": "#b5e07a",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(20,10,4,0.75)",
+   "shadow": "rgba(0,0,0,0.6)",
+   "hairline": "rgba(251,239,207,0.10)"
+  },
+  "contrast": {
+   "on-primary": "#2a1604",
+   "on-warning": "#2a1604",
+   "on-media": "#ffffff"
+  },
+  "rpg": {
+   "frame": "gold",
+   "outline": "#2a1604"
+  }
+ },
+ "ember-crypt": {
+  "name": "Ember Crypt",
+  "kind": "rpg",
+  "colors": {
+   "background": "#0f0b0c",
+   "background-alternate": "#171112",
+   "foreground": "#e9dcd2",
+   "foreground-muted": "#c4aea4",
+   "primary": "#d8402e",
+   "primary-muted": "#6e1d14",
+   "surface": "#322528",
+   "surface-foreground": "#e9dcd2",
+   "line": "#5a4648",
+   "state-error": "#ff5a44",
+   "state-warning": "#e89a3a",
+   "state-success": "#7fb060",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(10,4,4,0.78)",
+   "shadow": "rgba(0,0,0,0.65)",
+   "hairline": "rgba(233,220,210,0.07)"
+  },
+  "contrast": {
+   "on-primary": "#fff1e8",
+   "on-warning": "#1a0f04",
+   "on-media": "#ffffff"
+  },
+  "rpg": {
+   "frame": "grey",
+   "outline": "#000000"
+  }
+ },
+ "magi-amber": {
+  "name": "MAGI Amber",
+  "colors": {
+   "background": "#0a0402",
+   "background-alternate": "#2a0904",
+   "foreground": "#ffe0a8",
+   "foreground-muted": "#c98a2a",
+   "primary": "#ffb020",
+   "primary-muted": "#6b4a18",
+   "surface": "#1e0a05",
+   "surface-foreground": "#ffe0a8",
+   "line": "#4a2210",
+   "state-error": "#e5391c",
+   "state-warning": "#ffb020",
+   "state-success": "#7cff3a",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(0, 0, 0, 0.62)",
+   "shadow": "rgba(0, 0, 0, 0.65)",
+   "hairline": "rgba(255, 176, 32, 0.09)"
+  },
+  "contrast": {
+   "on-primary": "#241000",
+   "on-warning": "#241000",
+   "on-media": "#ffffff"
+  },
+  "backdrop": {
+   "gradient": true,
+   "sun": false,
+   "horizon": false,
+   "horizon-y": 68,
+   "from": "#0a0402",
+   "to": "#2a0904",
+   "sun-from": "#ffb020",
+   "sun-to": "#e5391c",
+   "grid": "#ffb020"
+  }
+ },
+ "unit-01": {
+  "name": "Unit-01 (Shinji)",
+  "colors": {
+   "background": "#120822",
+   "background-alternate": "#1c0c36",
+   "foreground": "#ffffff",
+   "foreground-muted": "#c3aeeb",
+   "primary": "#7cff3a",
+   "primary-muted": "#5b2a9e",
+   "surface": "#2a1450",
+   "surface-foreground": "#e8ffd8",
+   "line": "#5b2a9e",
+   "state-error": "#e8112d",
+   "state-warning": "#ff8a1f",
+   "state-success": "#7cff3a",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(0, 0, 0, 0.62)",
+   "shadow": "rgba(0, 0, 0, 0.65)",
+   "hairline": "rgba(124, 255, 58, 0.08)"
+  },
+  "contrast": {
+   "on-primary": "#0a1a02",
+   "on-warning": "#1a0c00",
+   "on-media": "#ffffff"
+  },
+  "backdrop": {
+   "gradient": true,
+   "sun": false,
+   "horizon": false,
+   "horizon-y": 68,
+   "from": "#07050d",
+   "to": "#1a0a2e",
+   "sun-from": "#ff8a1f",
+   "sun-to": "#8a4fe0",
+   "grid": "#8a4fe0"
+  },
+  "header": "#5b2a9e",
+  "section": "#ff8a1e"
+ },
+ "unit-00": {
+  "name": "Unit-00 (Rei)",
+  "colors": {
+   "background": "#050a14",
+   "background-alternate": "#06182e",
+   "foreground": "#f4f8ff",
+   "foreground-muted": "#8fa8c8",
+   "primary": "#ffc93c",
+   "primary-muted": "#6b5a25",
+   "surface": "#0b2340",
+   "surface-foreground": "#f4f8ff",
+   "line": "#1f4d85",
+   "state-error": "#e8112d",
+   "state-warning": "#ff9a2e",
+   "state-success": "#6fe3a0",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(0, 0, 0, 0.62)",
+   "shadow": "rgba(0, 0, 0, 0.65)",
+   "hairline": "rgba(255, 201, 60, 0.08)"
+  },
+  "contrast": {
+   "on-primary": "#241a00",
+   "on-warning": "#241200",
+   "on-media": "#ffffff"
+  },
+  "backdrop": {
+   "gradient": true,
+   "sun": false,
+   "horizon": false,
+   "horizon-y": 68,
+   "from": "#050a14",
+   "to": "#0b2340",
+   "sun-from": "#ffc93c",
+   "sun-to": "#ff9a2e",
+   "grid": "#2f6db5"
+  }
+ },
+ "unit-02": {
+  "name": "Unit-02 (Asuka)",
+  "colors": {
+   "background": "#0a0305",
+   "background-alternate": "#2a0408",
+   "foreground": "#fff1d6",
+   "foreground-muted": "#c9a27a",
+   "primary": "#ffd23c",
+   "primary-muted": "#6e5a1e",
+   "surface": "#3a0a12",
+   "surface-foreground": "#fff1d6",
+   "line": "#7a1220",
+   "state-error": "#ff3b3b",
+   "state-warning": "#ff7a00",
+   "state-success": "#9be04a",
+   "black": "#000000",
+   "white": "#ffffff"
+  },
+  "elevation": {
+   "scrim": "rgba(0, 0, 0, 0.62)",
+   "shadow": "rgba(0, 0, 0, 0.65)",
+   "hairline": "rgba(255, 210, 60, 0.09)"
+  },
+  "contrast": {
+   "on-primary": "#2a1600",
+   "on-warning": "#2a1200",
+   "on-media": "#ffffff"
+  },
+  "backdrop": {
+   "gradient": true,
+   "sun": false,
+   "horizon": false,
+   "horizon-y": 68,
+   "from": "#0a0305",
+   "to": "#2a0408",
+   "sun-from": "#ffd23c",
+   "sun-to": "#ff7a00",
+   "grid": "#d4162a"
+  }
+ }
+}

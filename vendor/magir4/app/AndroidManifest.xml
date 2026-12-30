@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.magir4.audio" android:versionCode="30" android:versionName="3.0.0-dev">
+    <uses-permission android:name="android.permission.CHANGE_OVERLAY_PACKAGES" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_ROUTING" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED" />
+    <uses-permission android:name="android.permission.SET_ORIENTATION" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.MANAGE_NOTIFICATION_LISTENERS" />
+    <!-- the MAGI-R4 lock screens: a service that brings one up as the display turns off -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.MANAGE_ROLE_HOLDERS" />
+    <!-- the icon pack we draw: installed and removed without asking -->
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <queries>
+        <intent><action android:name="org.adw.ActivityStarter.THEMES" /></intent>
+        <intent><action android:name="org.adw.launcher.THEMES" /></intent>
+        <intent><action android:name="com.novalauncher.THEME" /></intent>
+        <package android:name="org.magir4.icons" />
+        <!-- the Themes preview shows a few apps' icons -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <package android:name="com.hiby.dlna.dlnarendor" />
+    </queries>
+    <application android:allowBackup="false" android:label="MAGI-R4 Audio" android:theme="@style/Hiby"
+        android:icon="@drawable/ic_audio">
+        <activity android:name=".AudioConsole" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".DspActivity" android:exported="false" android:label="Sound tuning" />
+        <activity android:name=".PresetsActivity" android:exported="false" android:label="Presets" />
+        <!-- its own task, so the Work Mode tile lands here and not on whatever audio screen was open -->
+        <activity android:name=".WorkModeActivity" android:exported="false" android:label="Working mode"
+            android:taskAffinity="org.magir4.audio.workmode" android:excludeFromRecents="true" />
+        <service android:name=".AudioTile" android:exported="true" android:label="Audio Settings"
+            android:icon="@drawable/ic_tile_audio" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".WorkModeTile" android:exported="true" android:label="Work Mode"
+            android:icon="@drawable/ic_tile_mode" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".GainTile" android:exported="true" android:label="Gain mode"
+            android:icon="@drawable/ic_tile_gain" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".FlipTile" android:exported="true" android:label="Flip vertically"
+            android:icon="@drawable/ic_tile_flip" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".RenderTile" android:exported="true" android:label="AirPlay/DLNA"
+            android:icon="@drawable/ic_tile_render" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <!-- makes this app the wallpaper picker's "On-device wallpapers" source (res/values/wallpapers.xml) -->
+        <receiver android:name=".WallpaperPartner" android:exported="true">
+            <intent-filter android:priority="1">
+                <action android:name="com.android.launcher3.action.PARTNER_CUSTOMIZATION" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".LightsService" android:exported="true" android:label="MAGI-R4 status lights"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
+        <!-- the Themes app: its own launcher icon and recents entry -->
+        <activity android:name=".ThemesActivity" android:exported="true" android:label="MAGI-R4 Themes"
+            android:icon="@drawable/ic_themes" android:taskAffinity="org.magir4.audio.themes">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".LockActivity" android:exported="false" android:launchMode="singleInstance"
+            android:taskAffinity="org.magir4.audio.lock" android:excludeFromRecents="true"
+            android:screenOrientation="portrait" />
+        <service android:name=".LockService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the chosen lock screen when the display turns off" />
+        </service>
+        <!-- read-only: the current theme, for M4RT33 -->
+        <provider android:name=".ThemeProvider" android:authorities="org.magir4.audio.theme"
+            android:exported="true" />
+        <!-- the media card while the R4 is a Bluetooth receiver -->
+        <service android:name=".SinkCard" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Media controls for the phone playing to the R4" />
+        </service>
+        <receiver android:name=".LauncherReport" android:exported="true" />
+        <receiver android:name=".InstallResult" android:exported="false" />
+        <service android:name=".IconService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Redraws the icon pack when apps are installed or removed" />
+        </service>
+        <receiver android:name=".BootReceiver" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        </receiver>
+    </application>
+</manifest>

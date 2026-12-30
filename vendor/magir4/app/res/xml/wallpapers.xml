@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The wallpaper picker's collections (see WallpaperPartner). os/tools/wallpapers.py adds the local
+     pictures to the build tree's copy, one collection per folder. -->
+<wallpapers>
+    <category id="magir4" title="@string/wp_magir4">
+        <static-wallpaper id="wp_amber" src="@drawable/wp_amber" />
+        <static-wallpaper id="wp_arcade" src="@drawable/wp_arcade" />
+        <static-wallpaper id="wp_cassette" src="@drawable/wp_cassette" />
+        <static-wallpaper id="wp_cyberpunk" src="@drawable/wp_cyberpunk" />
+        <static-wallpaper id="wp_daylight" src="@drawable/wp_daylight" />
+        <static-wallpaper id="wp_default" src="@drawable/wp_default" />
+        <static-wallpaper id="wp_dungeon" src="@drawable/wp_dungeon" />
+        <static-wallpaper id="wp_ember_crypt" src="@drawable/wp_ember_crypt" />
+        <static-wallpaper id="wp_gameboy" src="@drawable/wp_gameboy" />
+        <static-wallpaper id="wp_gilded_hall" src="@drawable/wp_gilded_hall" />
+        <static-wallpaper id="wp_hiby" src="@drawable/wp_hiby" />
+        <static-wallpaper id="wp_magi_amber" src="@drawable/wp_magi_amber" />
+        <static-wallpaper id="wp_pixel_quest" src="@drawable/wp_pixel_quest" />
+        <static-wallpaper id="wp_stone_keep" src="@drawable/wp_stone_keep" />
+        <static-wallpaper id="wp_synthwave" src="@drawable/wp_synthwave" />
+        <static-wallpaper id="wp_unit_00" src="@drawable/wp_unit_00" />
+        <static-wallpaper id="wp_unit_01" src="@drawable/wp_unit_01" />
+        <static-wallpaper id="wp_unit_02" src="@drawable/wp_unit_02" />
+    </category>
+</wallpapers>

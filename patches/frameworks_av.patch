@@ -1,0 +1,114 @@
+diff --git a/media/libaudiohal/impl/DeviceHalHidl.cpp b/media/libaudiohal/impl/DeviceHalHidl.cpp
+index 01102d3..883bd08 100644
+--- a/media/libaudiohal/impl/DeviceHalHidl.cpp
++++ b/media/libaudiohal/impl/DeviceHalHidl.cpp
+@@ -292,6 +292,11 @@ status_t DeviceHalHidl::openOutputStream(
+         flags = (audio_output_flags_t)
+                 (flags | AUDIO_OUTPUT_FLAG_FAST | AUDIO_OUTPUT_FLAG_DEEP_BUFFER);
+     }
++    // SongateOS (HiBy R4): HALs before 7.1 have no BIT_PERFECT flag; HiBy's opens its DIRECT path instead
++    if ((flags & AUDIO_OUTPUT_FLAG_BIT_PERFECT) != 0) {
++        flags = (audio_output_flags_t)
++                ((flags & ~AUDIO_OUTPUT_FLAG_BIT_PERFECT) | AUDIO_OUTPUT_FLAG_DIRECT);
++    }
+ #endif
+ 
+     CoreUtils::AudioOutputFlags hidlFlags;
+@@ -615,6 +620,15 @@ status_t DeviceHalHidl::setConnectedState(const struct audio_port_v7 *port, bool
+         supportsSetConnectedState7_1 = false;
+     }
+ #endif
++    // SongateOS (HiBy R4): HiBy's HAL takes its output name from a wired device address ("Balance=;connect=8");
++    // HIDL 6.0's setConnectedState drops that address for wired devices, so send it the way Android 12 did
++    if ((port->ext.device.type == AUDIO_DEVICE_OUT_WIRED_HEADPHONE ||
++            port->ext.device.type == AUDIO_DEVICE_OUT_WIRED_HEADSET) && port->ext.device.address[0] != '\0') {
++        AudioParameter param(String8(port->ext.device.address));
++        param.addInt(String8(connected ? AudioParameter::keyDeviceConnect
++                                       : AudioParameter::keyDeviceDisconnect), port->ext.device.type);
++        return setParameters(param.toString());
++    }
+     DeviceAddress hidlAddress;
+     if (status_t result = CoreUtils::deviceAddressFromHal(
+                     port->ext.device.type, port->ext.device.address, &hidlAddress);
+diff --git a/services/audioflinger/Threads.cpp b/services/audioflinger/Threads.cpp
+index 2cd715c..7c92388 100644
+--- a/services/audioflinger/Threads.cpp
++++ b/services/audioflinger/Threads.cpp
+@@ -11750,7 +11750,9 @@ PlaybackThread::mixer_state BitPerfectThread::prepareTracks_l(
+     float volumeLeft = 1.0f;
+     float volumeRight = 1.0f;
+     if (sp<IAfTrack> bitPerfectTrack = getTrackToStreamBitPerfectly_l();
+-        bitPerfectTrack != nullptr) {
++        bitPerfectTrack != nullptr && mAudioMixer->exists(bitPerfectTrack->id())) {
++        // SongateOS (HiBy R4): the mixer may already have dropped a track that is still listed as active (fast song
++        // changes); setParameter on it aborts audioserver ("invalid name")
+         const int trackId = bitPerfectTrack->id();
+         mAudioMixer->setParameter(
+                     trackId, AudioMixer::TRACK, AudioMixer::TEE_BUFFER, (void *)mSinkBuffer);
+@@ -11765,6 +11767,7 @@ PlaybackThread::mixer_state BitPerfectThread::prepareTracks_l(
+         // active.
+         for (const auto& track : mActiveTracks) {
+             const int trackId = track->id();
++            if (!mAudioMixer->exists(trackId)) continue;  // SongateOS (HiBy R4): already dropped, see above
+             mAudioMixer->setParameter(
+                         trackId, AudioMixer::TRACK, AudioMixer::TEE_BUFFER, nullptr);
+         }
+diff --git a/services/audiopolicy/managerdefault/AudioPolicyManager.cpp b/services/audiopolicy/managerdefault/AudioPolicyManager.cpp
+index 9409efc..3c63da5 100644
+--- a/services/audiopolicy/managerdefault/AudioPolicyManager.cpp
++++ b/services/audiopolicy/managerdefault/AudioPolicyManager.cpp
+@@ -2880,7 +2880,11 @@ status_t AudioPolicyManager::stopOutput(audio_port_handle_t portId)
+         bool outputReopened = false;
+         if (info != nullptr && info->getUid() == client->uid()) {
+             info->decreaseActiveClient();
+-            if (info->getActiveClientCount() == 0) {
++            // SongateOS (HiBy R4): a bit_perfect-only output can't open without its flag (HiBy's HAL refuses the
++            // default config), and on a song change this would close the output the next song just opened.
++            // Keep it; startOutput reopens it if the next client needs another format.
++            if (info->getActiveClientCount() == 0
++                    && (outputDesc->mProfile->getFlags() & AUDIO_OUTPUT_FLAG_BIT_PERFECT) == 0) {
+                 reopenOutput(outputDesc, nullptr /*config*/, AUDIO_OUTPUT_FLAG_NONE, __func__);
+                 outputReopened = true;
+             }
+@@ -5242,7 +5246,13 @@ status_t AudioPolicyManager::getSupportedMixerAttributes(
+         ALOGE("%s the requested device is currently unavailable", __func__);
+         return BAD_VALUE;
+     }
+-    if (!audio_is_usb_out_device(deviceDescriptor->type())) {
++    // SongateOS (HiBy R4): bit-perfect mixer attributes on the wired outputs too, not only USB
++    if (!audio_is_usb_out_device(deviceDescriptor->type())
++            && deviceDescriptor->type() != AUDIO_DEVICE_OUT_WIRED_HEADPHONE
++            && deviceDescriptor->type() != AUDIO_DEVICE_OUT_WIRED_HEADSET
++            && deviceDescriptor->type() != AUDIO_DEVICE_OUT_LINE
++            // SongateOS (HiBy R4): "speaker" is the 4.4 mm balanced output
++            && deviceDescriptor->type() != AUDIO_DEVICE_OUT_SPEAKER) {
+         ALOGE("%s the requested device(type=%#x) is not usb device", __func__,
+               deviceDescriptor->type());
+         return BAD_VALUE;
+@@ -5276,7 +5286,13 @@ status_t AudioPolicyManager::setPreferredMixerAttributes(
+         ALOGE("%s the requested device is currently unavailable", __func__);
+         return BAD_VALUE;
+     }
+-    if (!audio_is_usb_out_device(deviceDescriptor->type())) {
++    // SongateOS (HiBy R4): bit-perfect mixer attributes on the wired outputs too, not only USB
++    if (!audio_is_usb_out_device(deviceDescriptor->type())
++            && deviceDescriptor->type() != AUDIO_DEVICE_OUT_WIRED_HEADPHONE
++            && deviceDescriptor->type() != AUDIO_DEVICE_OUT_WIRED_HEADSET
++            && deviceDescriptor->type() != AUDIO_DEVICE_OUT_LINE
++            // SongateOS (HiBy R4): "speaker" is the 4.4 mm balanced output
++            && deviceDescriptor->type() != AUDIO_DEVICE_OUT_SPEAKER) {
+         ALOGE("%s(%d), type=%d, is not a usb output device",
+               __func__, portId, deviceDescriptor->type());
+         return BAD_VALUE;
+@@ -9671,6 +9687,11 @@ void AudioPolicyManager::reopenOutputsWithDevices(
+     for (const auto& [output, devices] : outputsToReopen) {
+         sp<SwAudioOutputDescriptor> desc = mOutputs.valueFor(output);
+         closeOutput(output);
++        // SongateOS (HiBy R4): no device left (a jack pulled out under bit-perfect): opening would abort audioserver
++        if (devices.isEmpty()) {
++            ALOGW("%s: output %d has no device left, closed and not reopened", __func__, output);
++            continue;
++        }
+         openOutputWithProfileAndDevice(desc->mProfile, devices);
+     }
+ }

@@ -1,0 +1,13 @@
+diff --git a/audio/include/system/audio_config.h b/audio/include/system/audio_config.h
+index 466d174..5c95651 100644
+--- a/audio/include/system/audio_config.h
++++ b/audio/include/system/audio_config.h
+@@ -49,6 +49,8 @@ static inline std::vector<std::string> audio_get_configuration_paths() {
+         }
+         // MAGI-R4: our own copy of the audio configuration comes before HiBy's on the vendor partition
+         ret.insert(ret.begin(), "/system_ext/etc/magi");
++        // ... and before that the copy with the chosen output rate and bit-perfect choice (magi-policy.sh)
++        ret.insert(ret.begin(), "/data/misc/magi_audio");
+         return ret;
+     }();
+     return paths;

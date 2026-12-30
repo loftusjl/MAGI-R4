@@ -1,0 +1,7 @@
+on post-fs-data
+    mkdir /data/misc/magidrm 0770 media mediadrm
+
+service magi-widevine /system_ext/bin/hw/android.hardware.drm@1.3-service.widevine
+    class hal
+    user media
+    group media mediadrm drmrpc

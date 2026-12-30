@@ -1,0 +1,39 @@
+diff --git a/android/app/res/values/config.xml b/android/app/res/values/config.xml
+index c738f77..36e8a02 100644
+--- a/android/app/res/values/config.xml
++++ b/android/app/res/values/config.xml
+@@ -85,7 +85,8 @@
+     <!-- For A2DP sink ducking volume feature. -->
+     <integer name="a2dp_sink_duck_percent">25</integer>
+     <!-- If true, device requests audio focus and start avrcp updates on source start or play -->
+-    <bool name="a2dp_sink_automatically_request_audio_focus">false</bool>
++    <!-- MAGI-R4: in Bluetooth receiver mode, a phone pressing play is heard instead of paused -->
++    <bool name="a2dp_sink_automatically_request_audio_focus">true</bool>
+ 
+     <!-- For enabling the AVRCP Controller Cover Artwork feature -->
+     <bool name="avrcp_controller_enable_cover_art">true</bool>
+diff --git a/system/stack/l2cap/l2c_fcr.cc b/system/stack/l2cap/l2c_fcr.cc
+index 2414f6f..aaa97b1 100644
+--- a/system/stack/l2cap/l2c_fcr.cc
++++ b/system/stack/l2cap/l2c_fcr.cc
+@@ -1598,16 +1598,10 @@ uint8_t l2c_fcr_chk_chan_modes(tL2C_CCB* p_ccb) {
+   /* Remove nonbasic options that the peer does not support */
+   if (!(p_ccb->p_lcb->peer_ext_fea & L2CAP_EXTFEA_ENH_RETRANS) &&
+       p_ccb->p_rcb->ertm_info.preferred_mode == L2CAP_FCR_ERTM_MODE) {
+-    log::warn("L2CAP - Peer does not support our desired channel types");
+-    p_ccb->p_rcb->ertm_info.preferred_mode = 0;
+-    // TODO: This interop fix is temporary. Need to remove If there is a better
+-    // way to handle this
+-    if (l2c_should_skip_ertm(p_ccb->p_lcb->remote_bd_addr)) {
+-      log::info("candidate device for skip ertm");
+-      return true;
+-    } else {
+-      return false;
+-    }
++    // MAGI-R4: continue in basic mode instead of refusing (AirPods' control channel is basic mode only)
++    log::warn("L2CAP - Peer does not support ERTM, using basic mode");
++    p_ccb->p_rcb->ertm_info.preferred_mode = L2CAP_FCR_BASIC_MODE;
++    return true;
+   }
+   return true;
+ }

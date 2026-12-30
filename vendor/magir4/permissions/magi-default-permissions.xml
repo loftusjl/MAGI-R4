@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MAGI-R4 Audio restarts Bluetooth to become a receiver: granted up front, it is part of the system. -->
+<exceptions>
+    <exception package="org.magir4.audio">
+        <permission name="android.permission.BLUETOOTH_CONNECT" fixed="false" />
+        <!-- the lights' bass pulse reads the music's level -->
+        <permission name="android.permission.RECORD_AUDIO" fixed="false" />
+    </exception>
+</exceptions>

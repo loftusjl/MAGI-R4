@@ -1,0 +1,95 @@
+diff --git a/AndroidProducts.mk b/AndroidProducts.mk
+index 0a439c3..3ed738b 100644
+--- a/AndroidProducts.mk
++++ b/AndroidProducts.mk
+@@ -1,11 +1,62 @@
+-#
+-# Copyright (C) 2025 The LineageOS Project
+-#
+-# SPDX-License-Identifier: Apache-2.0
+-#
++PRODUCT_MAKEFILES := \
++	$(LOCAL_DIR)/treble_arm64_avS.mk \
++	$(LOCAL_DIR)/treble_arm64_avN.mk \
++	$(LOCAL_DIR)/treble_arm_avS.mk \
++	$(LOCAL_DIR)/treble_arm_avN.mk \
++	$(LOCAL_DIR)/treble_a64_avS.mk \
++	$(LOCAL_DIR)/treble_a64_avN.mk \
++	$(LOCAL_DIR)/treble_arm64_agS.mk \
++	$(LOCAL_DIR)/treble_arm64_agN.mk \
++	$(LOCAL_DIR)/treble_arm_agS.mk \
++	$(LOCAL_DIR)/treble_arm_agN.mk \
++	$(LOCAL_DIR)/treble_a64_agS.mk \
++	$(LOCAL_DIR)/treble_a64_agN.mk \
++	$(LOCAL_DIR)/treble_arm64_afS.mk \
++	$(LOCAL_DIR)/treble_arm64_afN.mk \
++	$(LOCAL_DIR)/treble_arm_afS.mk \
++	$(LOCAL_DIR)/treble_arm_afN.mk \
++	$(LOCAL_DIR)/treble_a64_afS.mk \
++	$(LOCAL_DIR)/treble_a64_afN.mk \
++	$(LOCAL_DIR)/treble_arm64_aoS.mk \
++	$(LOCAL_DIR)/treble_arm64_aoN.mk \
++	$(LOCAL_DIR)/treble_arm_aoS.mk \
++	$(LOCAL_DIR)/treble_arm_aoN.mk \
++	$(LOCAL_DIR)/treble_a64_aoS.mk \
++	$(LOCAL_DIR)/treble_a64_aoN.mk \
++	$(LOCAL_DIR)/treble_arm64_ayS.mk \
++	$(LOCAL_DIR)/treble_arm64_ayN.mk \
++	$(LOCAL_DIR)/treble_arm_ayS.mk \
++	$(LOCAL_DIR)/treble_arm_ayN.mk \
++	$(LOCAL_DIR)/treble_a64_ayS.mk \
++	$(LOCAL_DIR)/treble_a64_ayN.mk \
++	$(LOCAL_DIR)/treble_arm64_bvS.mk \
++	$(LOCAL_DIR)/treble_arm64_bvN.mk \
++	$(LOCAL_DIR)/treble_arm_bvS.mk \
++	$(LOCAL_DIR)/treble_arm_bvN.mk \
++	$(LOCAL_DIR)/treble_a64_bvS.mk \
++	$(LOCAL_DIR)/treble_a64_bvN.mk \
++	$(LOCAL_DIR)/treble_arm64_bgS.mk \
++	$(LOCAL_DIR)/treble_arm64_bgN.mk \
++	$(LOCAL_DIR)/treble_arm_bgS.mk \
++	$(LOCAL_DIR)/treble_arm_bgN.mk \
++	$(LOCAL_DIR)/treble_a64_bgS.mk \
++	$(LOCAL_DIR)/treble_a64_bgN.mk \
++	$(LOCAL_DIR)/treble_arm64_bfS.mk \
++	$(LOCAL_DIR)/treble_arm64_bfN.mk \
++	$(LOCAL_DIR)/treble_arm_bfS.mk \
++	$(LOCAL_DIR)/treble_arm_bfN.mk \
++	$(LOCAL_DIR)/treble_a64_bfS.mk \
++	$(LOCAL_DIR)/treble_a64_bfN.mk \
++	$(LOCAL_DIR)/treble_arm64_boS.mk \
++	$(LOCAL_DIR)/treble_arm64_boN.mk \
++	$(LOCAL_DIR)/treble_arm_boS.mk \
++	$(LOCAL_DIR)/treble_arm_boN.mk \
++	$(LOCAL_DIR)/treble_a64_boS.mk \
++	$(LOCAL_DIR)/treble_a64_boN.mk \
++	$(LOCAL_DIR)/treble_arm64_byS.mk \
++	$(LOCAL_DIR)/treble_arm64_byN.mk \
++	$(LOCAL_DIR)/treble_arm_byS.mk \
++	$(LOCAL_DIR)/treble_arm_byN.mk \
++	$(LOCAL_DIR)/treble_a64_byS.mk \
++	$(LOCAL_DIR)/treble_a64_byN.mk \
+ 
+-PRODUCT_MAKEFILES += \
+-    $(LOCAL_DIR)/lineage_arm64_bgN4.mk \
+-    $(LOCAL_DIR)/lineage_arm64_bgNE.mk \
+-    $(LOCAL_DIR)/lineage_arm64_bvN4.mk \
+-    $(LOCAL_DIR)/lineage_arm64_bvNE.mk
+diff --git a/rw-system.sh b/rw-system.sh
+index 60b6901..d11ac97 100644
+--- a/rw-system.sh
++++ b/rw-system.sh
+@@ -929,6 +929,13 @@ if [ ! -f /metadata/securize_disable ]; then
+     copyprop ro.product.product.manufacturer ro.product.vendor.manufacturer
+     copyprop ro.product.system_ext.manufacturer ro.product.vendor.manufacturer
+ 
++    # MAGI-R4: HiBy's vendor names the model only "R4"
++    if [ "$(getprop ro.product.vendor.model)" = R4 ]; then
++        for p in ro.product.model ro.product.system.model ro.product.system_ext.model ro.product.product.model; do
++            resetprop_phh $p "HiBy R4"
++        done
++    fi
++
+     # spoof security-sensitive props early so root detection apps cannot read
+     # the real values before phh-on-boot.sh reinforces them post-boot
+     resetprop_phh ro.debuggable 0
