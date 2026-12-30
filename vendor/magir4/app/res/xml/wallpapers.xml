@@ -2,6 +2,16 @@
 <!-- The wallpaper picker's collections (see WallpaperPartner). os/tools/wallpapers.py adds the local
      pictures to the build tree's copy, one collection per folder. -->
 <wallpapers>
+    <category id="phosphor" title="@string/wp_phosphor">
+        <static-wallpaper id="wp_magi_amber" src="@drawable/wp_magi_amber" />
+        <static-wallpaper id="wp_phosphor_octagon_seal" src="@drawable/wp_phosphor_octagon_seal" />
+        <static-wallpaper id="wp_phosphor_three_wise" src="@drawable/wp_phosphor_three_wise" />
+        <static-wallpaper id="wp_phosphor_split_delta" src="@drawable/wp_phosphor_split_delta" />
+        <static-wallpaper id="wp_phosphor_signal_disc" src="@drawable/wp_phosphor_signal_disc" />
+        <static-wallpaper id="wp_phosphor_cage_bulkhead" src="@drawable/wp_phosphor_cage_bulkhead" />
+        <static-wallpaper id="wp_phosphor_hive" src="@drawable/wp_phosphor_hive" />
+        <static-wallpaper id="wp_phosphor_field_rings" src="@drawable/wp_phosphor_field_rings" />
+    </category>
     <category id="magir4" title="@string/wp_magir4">
         <static-wallpaper id="wp_amber" src="@drawable/wp_amber" />
         <static-wallpaper id="wp_arcade" src="@drawable/wp_arcade" />
@@ -14,7 +24,7 @@
         <static-wallpaper id="wp_gameboy" src="@drawable/wp_gameboy" />
         <static-wallpaper id="wp_gilded_hall" src="@drawable/wp_gilded_hall" />
         <static-wallpaper id="wp_hiby" src="@drawable/wp_hiby" />
-        <static-wallpaper id="wp_magi_amber" src="@drawable/wp_magi_amber" />
+        <static-wallpaper id="wp_magi_amber_magi" src="@drawable/wp_magi_amber_magi" />
         <static-wallpaper id="wp_pixel_quest" src="@drawable/wp_pixel_quest" />
         <static-wallpaper id="wp_stone_keep" src="@drawable/wp_stone_keep" />
         <static-wallpaper id="wp_synthwave" src="@drawable/wp_synthwave" />

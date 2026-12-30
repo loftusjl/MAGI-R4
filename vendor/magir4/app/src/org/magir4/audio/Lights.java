@@ -113,7 +113,7 @@ final class Lights {
     static void update() {
         if (sCtx == null) return;
         sH.removeCallbacks(TICK);
-        if (!"custom".equals(Device.get("led", ""))) return;
+        if (!"custom".equals(p("led_mode"))) return;
         sPlaying = sAm.isMusicActive();
         boolean beatLed = on("led_beat") && sScreenOn && sPlaying;
         boolean beatBack = on("led_back_beat") && sScreenOn && sPlaying;
@@ -138,7 +138,7 @@ final class Lights {
 
     /** Returns true when a periodic re-check is needed (audio quality colour while playing). */
     private static boolean colour() {
-        String own = hex("led_color", "00a0ff");
+        String own = hex("led_color", "ffb020");
         int br = pint("led_bright", 60);
         boolean ownBreath = "breath".equals(p("led_effect"));
 
@@ -149,7 +149,7 @@ final class Lights {
             setColourMode("notification"); raw(pattern(hex("led_notif_color", "4fc3ff"), br, 2)); return false;
         }
         if (on("led_charge") && sPlugged && !sFull) {
-            setColourMode("charging"); index(6); return false;
+            setColourMode("charging"); raw(pattern(own, br, 1)); return false;
         }
         if (on("led_screen") && !sScreenOn) { setColourMode("off with screen"); raw(OFF); return false; }
 

@@ -139,3 +139,11 @@ runtime_resource_overlay {
     resource_dirs: ["overlay/corners_systemui/res"],
     product_specific: true,
 }
+
+// Lawnchair's starting settings, its APK as published
+runtime_resource_overlay {
+    name: "Magir4Lawnchair",
+    manifest: "overlay/lawnchair/AndroidManifest.xml",
+    resource_dirs: ["overlay/lawnchair/res"],
+    product_specific: true,
+}
