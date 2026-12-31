@@ -13,10 +13,10 @@ index 6777dbaad..b1eacbac0 100644
              app.setAutofillOptions(data.autofillOptions);
 diff --git a/core/java/android/app/MagiLauncherHook.java b/core/java/android/app/MagiLauncherHook.java
 new file mode 100644
-index 000000000..f44899dae
+index 000000000..ef7e90f29
 --- /dev/null
 +++ b/core/java/android/app/MagiLauncherHook.java
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,156 @@
 +package android.app;
 +
 +import android.content.BroadcastReceiver;
@@ -54,6 +54,7 @@ index 000000000..f44899dae
 +        try {
 +            Context safe = app.createDeviceProtectedStorageContext();
 +            SharedPreferences stamps = safe.getSharedPreferences("magi_icons", Context.MODE_PRIVATE);
++            useDefault(app, stamps);
 +            String now = stamp(app, selected(app));
 +            boolean reshaped = reshape(app, stamps, selected(app));
 +            if (reshaped || !now.equals(stamps.getString("stamp", ""))) {
@@ -82,6 +83,10 @@ index 000000000..f44899dae
 +                    // an update arrives as a removal and then an addition: act on the addition
 +                    if (intent.getData() == null || (!added && replacing)) return;
 +                    String pack = intent.getData().getSchemeSpecificPart();
++                    if (added && OURS.equals(pack) && useDefault(app, stamps)) {
++                        restart();
++                        return;
++                    }
 +                    if (pack.equals(selected(app))) restart();
 +                    else if (replacing || !added) sChanged.add(pack);
 +                }
@@ -90,6 +95,26 @@ index 000000000..f44899dae
 +        } catch (RuntimeException e) {   // the home screen must start whatever goes wrong here
 +            Log.w(TAG, "icon pack hook failed", e);
 +        }
++    }
++
++    /**
++     * On a fresh install our pack is selected without Lawnchair's sheet: MAGI-R4's icons are the starting look. Once
++     * only, and never over a choice already made. @return whether it was selected now.
++     */
++    private static boolean useDefault(Context app, SharedPreferences stamps) {
++        if (stamps.getBoolean("defaulted", false)) return false;
++        boolean chosen = false;
++        for (SharedPreferences p : preferences(app)) chosen |= p.contains(KEY);
++        if (!chosen) {
++            try {
++                app.getPackageManager().getPackageInfo(OURS, 0);
++            } catch (PackageManager.NameNotFoundException notYet) {
++                return false;
++            }
++            for (SharedPreferences p : preferences(app)) p.edit().putString(KEY, OURS).commit();
++        }
++        stamps.edit().putBoolean("defaulted", true).commit();
++        return !chosen;
 +    }
 +
 +    private static SharedPreferences[] preferences(Context app) {
@@ -321,6 +346,543 @@ index e08809be4..e2a466659 100644
                          color = textColor,
                          maxLines = 1,
                      )
+diff --git a/packages/SystemUI/customization/Android.bp b/packages/SystemUI/customization/Android.bp
+index 3622cb7f9..a02f411fb 100644
+--- a/packages/SystemUI/customization/Android.bp
++++ b/packages/SystemUI/customization/Android.bp
+@@ -61,3 +61,10 @@ android_library {
+         export_proguard_flags_files: true,
+     },
+ }
++
++// MAGI-R4: the clock panel's drawing, also built into MAGI-R4 Audio for its widget
++filegroup {
++    name: "magi-clock-panel",
++    srcs: ["src/com/android/systemui/shared/clocks/MagiPanel.java"],
++    path: "src",
++}
+diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
+index a490ad21f..92ea7ca92 100644
+--- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
++++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
+@@ -450,6 +450,10 @@ open class ClockRegistry(
+             clock.replacementTarget?.let { replacementMap[clock.clockId] = it }
+         }
+ 
++        // MAGI-R4: our panel clocks, listed here so SystemUI and the clock picker both have them
++        val magi = MagiClockProvider(context)
++        for (clock in magi.getClocks()) availableClocks[clock.clockId] = ClockInfo(clock, magi, null)
++
+         // Something has gone terribly wrong if the default clock isn't present
+         if (!availableClocks.containsKey(DEFAULT_CLOCK_ID)) {
+             throw IllegalArgumentException(
+diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/MagiClockProvider.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/MagiClockProvider.kt
+new file mode 100644
+index 000000000..7054e7646
+--- /dev/null
++++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/MagiClockProvider.kt
+@@ -0,0 +1,170 @@
++package com.android.systemui.shared.clocks
++
++import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Rect
++import android.graphics.drawable.BitmapDrawable
++import android.icu.util.TimeZone
++import android.os.SystemProperties
++import com.android.systemui.customization.clocks.DefaultClockFaceLayout
++import com.android.systemui.plugins.keyguard.data.model.AlarmData
++import com.android.systemui.plugins.keyguard.data.model.WeatherData
++import com.android.systemui.plugins.keyguard.data.model.ZenData
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockAnimations
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockAxisStyle
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockConfig
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockEventListeners
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockEvents
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockFaceConfig
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockFaceController
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockFaceEvents
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockMessageBuffers
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockMetadata
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockPickerConfig
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockPositionAnimationArgs
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockProvider
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockViewIds
++import com.android.systemui.plugins.keyguard.ui.clocks.ThemeConfig
++import com.android.systemui.plugins.keyguard.ui.clocks.TimeFormatKind
++import java.io.PrintWriter
++import java.util.Locale
++
++/** The MAGI theme's own colour (set by MAGI-R4 Audio), else the system's accent. */
++private fun themeAccent(context: Context): Int =
++    SystemProperties.get("persist.magi.accent", "").toIntOrNull(16)?.let { it or (0xFF shl 24) }
++        ?: ThemeConfig(true, null).getDefaultColor(context)
++
++/** MAGI-R4: the panel clock styles of Wallpaper & style (pen page "Clock style concepts", A, B and C). */
++class MagiClockProvider(private val appContext: Context) : ClockProvider {
++    private class Style(val name: String, val stacked: Boolean, val accent: Int?)
++
++    private val styles =
++        linkedMapOf(
++            "MAGI_PANEL" to Style("MAGI-R4 panel", false, null),
++            "MAGI_ALERT" to Style("MAGI-R4 alert", false, MagiPanel.ALERT_RED),
++            "MAGI_STACK" to Style("MAGI-R4 stacked", true, null),
++        )
++
++    override fun initialize(buffers: ClockMessageBuffers?) {}
++
++    override fun getClocks(): List<ClockMetadata> = styles.keys.map { ClockMetadata(it) }
++
++    override fun createClock(ctx: Context, settings: ClockSettings): ClockController? {
++        val style = styles[settings.clockId] ?: return null
++        return Controller(ctx, settings, style)
++    }
++
++    override fun getClockPickerConfig(settings: ClockSettings): ClockPickerConfig {
++        val style = styles.getValue(settings.clockId!!)
++        val height = if (style.stacked) MagiPanel.STACKED_HEIGHT else MagiPanel.WIDE_HEIGHT
++        val thumbnail =
++            Bitmap.createBitmap(MagiPanel.WIDTH.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
++        val sample =
++            MagiPanel.State().apply {
++                hour = 4
++                minute = 21
++                second = 45
++                battery = 82
++                level = 3
++                backed = false
++            }
++        val accent = style.accent ?: settings.seedColor ?: themeAccent(appContext)
++        MagiPanel().draw(Canvas(thumbnail), MagiPanel.WIDTH, accent, style.stacked, sample)
++        return ClockPickerConfig(
++            settings.clockId!!,
++            style.name,
++            style.name,
++            BitmapDrawable(appContext.resources, thumbnail),
++            // the panel keeps its own colours in the picker; tinting it turned it into a flat block
++            isReactiveToTone = false,
++        )
++    }
++
++    private class Controller(ctx: Context, settings: ClockSettings, style: Style) : ClockController {
++        // notifications leave room only for the wide layout
++        override val smallClock = Face(ctx, settings, style, false, ClockViewIds.LOCKSCREEN_CLOCK_VIEW_SMALL)
++        override val largeClock =
++            Face(ctx, settings, style, style.stacked, ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE)
++        private val faces = listOf(smallClock, largeClock)
++        override val config =
++            ClockConfig(settings.clockId!!, style.name, style.name)
++        override val eventListeners = ClockEventListeners()
++        override val events =
++            object : ClockEvents {
++                override var isReactiveTouchInteractionEnabled = false
++
++                override fun onTimeZoneChanged(timeZone: TimeZone) =
++                    faces.forEach { it.view.setZone(timeZone) }
++
++                override fun onTimeFormatChanged(formatKind: TimeFormatKind) =
++                    faces.forEach { it.view.set24Hour(formatKind == TimeFormatKind.FULL_DAY) }
++
++                override fun onLocaleChanged(locale: Locale) {}
++
++                override fun onWeatherDataChanged(data: WeatherData) {}
++
++                override fun onAlarmDataChanged(data: AlarmData) {}
++
++                override fun onZenDataChanged(data: ZenData) {}
++            }
++
++        override fun initialize(isDarkTheme: Boolean, dozeFraction: Float, foldFraction: Float) {
++            faces.forEach {
++                it.events.onThemeChanged(it.theme.copy(isDarkTheme = isDarkTheme))
++                it.animations.doze(dozeFraction)
++            }
++        }
++
++        override fun dump(pw: PrintWriter) {}
++    }
++
++    private class Face(
++        private val ctx: Context,
++        settings: ClockSettings,
++        private val style: Style,
++        stacked: Boolean,
++        viewId: Int,
++    ) : ClockFaceController {
++        override val config = ClockFaceConfig()
++        override var theme = ThemeConfig(isDarkTheme = true, settings.seedColor)
++        override val view =
++            MagiClockView(ctx, stacked, style.accent ?: theme.seedColor ?: themeAccent(ctx)).apply { id = viewId }
++        override val layout = DefaultClockFaceLayout(view)
++        override val events =
++            object : ClockFaceEvents {
++                override fun onTimeTick() = view.invalidate()
++
++                override fun onThemeChanged(theme: ThemeConfig) {
++                    this@Face.theme = theme
++                    view.setAccent(style.accent ?: theme.seedColor ?: themeAccent(ctx))
++                }
++
++                override fun onFontSettingChanged(fontSizePx: Float) {}
++
++                override fun onTargetRegionChanged(targetRegion: Rect?) {}
++
++                override fun onSecondaryDisplayChanged(onSecondaryDisplay: Boolean) {}
++            }
++        override val animations =
++            object : ClockAnimations {
++                override fun enter() {}
++
++                override fun doze(fraction: Float) = view.setDozing(fraction > 0.5f)
++
++                override fun fold(fraction: Float) {}
++
++                override fun charge() {}
++
++                override fun onPickerCarouselSwiping(swipingFraction: Float) {}
++
++                override fun onPositionAnimated(args: ClockPositionAnimationArgs) {}
++
++                override fun onFidgetTap(x: Float, y: Float) {}
++
++                override fun onFontAxesChanged(style: ClockAxisStyle) {}
++            }
++    }
++}
+diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/MagiClockView.java b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/MagiClockView.java
+new file mode 100644
+index 000000000..09610a6de
+--- /dev/null
++++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/MagiClockView.java
+@@ -0,0 +1,107 @@
++package com.android.systemui.shared.clocks;
++
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.graphics.Canvas;
++import android.icu.util.TimeZone;
++import android.media.AudioManager;
++import android.os.BatteryManager;
++import android.text.format.DateFormat;
++import android.view.View;
++
++import java.util.Calendar;
++import java.util.GregorianCalendar;
++
++/** MAGI-R4: one of the panel clocks on the lock screen. Seconds run while it is awake. */
++public final class MagiClockView extends View {
++    private final MagiPanel mPanel = new MagiPanel();
++    private final MagiPanel.State mState = new MagiPanel.State();
++    private final boolean mStacked;
++    private int mAccent;
++    private boolean mDozing;
++    private java.util.TimeZone mZone = java.util.TimeZone.getDefault();
++    private Boolean m24;
++
++    private final BroadcastReceiver mBattery = new BroadcastReceiver() {
++        @Override
++        public void onReceive(Context context, Intent intent) {
++            read(intent);
++        }
++    };
++
++    MagiClockView(Context context, boolean stacked, int accent) {
++        super(context);
++        mStacked = stacked;
++        mAccent = accent;
++    }
++
++    void setAccent(int accent) {
++        mAccent = accent;
++        invalidate();
++    }
++
++    void setDozing(boolean dozing) {
++        mDozing = dozing;
++        invalidate();
++    }
++
++    void setZone(TimeZone zone) {
++        mZone = java.util.TimeZone.getTimeZone(zone.getID());
++        invalidate();
++    }
++
++    void set24Hour(boolean use24) {
++        m24 = use24;
++        invalidate();
++    }
++
++    private void read(Intent intent) {
++        if (intent == null) return;
++        int scale = Math.max(1, intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
++        mState.battery = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / scale;
++        mState.charging = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
++        invalidate();
++    }
++
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        read(getContext().registerReceiver(mBattery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED),
++                Context.RECEIVER_NOT_EXPORTED));
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        getContext().unregisterReceiver(mBattery);
++        super.onDetachedFromWindow();
++    }
++
++    @Override
++    protected void onMeasure(int widthSpec, int heightSpec) {
++        float ratio = MagiPanel.WIDTH / (mStacked ? MagiPanel.STACKED_HEIGHT : MagiPanel.WIDE_HEIGHT);
++        float width = getResources().getDisplayMetrics().widthPixels * 0.94f;
++        if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
++            width = Math.min(width, MeasureSpec.getSize(widthSpec));
++        }
++        if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED) {
++            width = Math.min(width, MeasureSpec.getSize(heightSpec) * ratio);
++        }
++        setMeasuredDimension(Math.round(width), Math.round(width / ratio));
++    }
++
++    @Override
++    protected void onDraw(Canvas canvas) {
++        Calendar now = new GregorianCalendar(mZone);
++        boolean use24 = m24 != null ? m24 : DateFormat.is24HourFormat(getContext());
++        int hour = now.get(Calendar.HOUR_OF_DAY);
++        mState.hour = use24 ? hour : (hour + 11) % 12 + 1;
++        mState.minute = now.get(Calendar.MINUTE);
++        mState.second = mDozing ? -1 : now.get(Calendar.SECOND);
++        mState.level = MagiPanel.level(getContext().getSystemService(AudioManager.class));
++        mPanel.draw(canvas, getWidth(), mAccent, mStacked, mState);
++        // the next second; a window that is not shown is not drawn, so this stops by itself
++        if (!mDozing) postInvalidateDelayed(1000 - now.get(Calendar.MILLISECOND));
++    }
++}
+diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/MagiPanel.java b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/MagiPanel.java
+new file mode 100644
+index 000000000..f15948734
+--- /dev/null
++++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/MagiPanel.java
+@@ -0,0 +1,212 @@
++package com.android.systemui.shared.clocks;
++
++import android.graphics.Canvas;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.Typeface;
++import android.media.AudioManager;
++import android.media.AudioPlaybackConfiguration;
++import android.os.SystemProperties;
++
++/**
++ * MAGI-R4: the timer panel of the lock screen clock styles and the home screen widget (pen page "Clock style
++ * concepts"). Plain drawing, shared by SystemUI, the clock picker and MAGI-R4 Audio.
++ */
++public final class MagiPanel {
++    /** The panel's width in design units; every other measure is in these. */
++    public static final float WIDTH = 359;
++    public static final float WIDE_HEIGHT = 150, STACKED_HEIGHT = 290;
++    public static final int ALERT_RED = 0xFFFF2A1A;
++    private static final int BACK = 0xF20A0402;
++    private static final String[] LEVELS = {"STOP", "44.1", "48", "HI-RES", "ULTRA"};
++
++    /** What the panel shows. A negative second leaves the seconds unlit. */
++    public static final class State {
++        public int hour, minute, second = -1, battery = 100, level;
++        public boolean charging;
++        /** False for the widget, whose time is drawn by its own ticking text. */
++        public boolean time = true;
++        /**
++         * False for the clock picker's thumbnail: the picker paints it one colour through its transparency, so
++         * anything filled behind the lettering becomes a solid block.
++         */
++        public boolean backed = true;
++    }
++
++    private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private Canvas mCanvas;
++    private int mOn, mOff, mDim;
++
++    /** Which of the quality cells is lit for what is playing now. */
++    public static int level(AudioManager audio) {
++        if (audio == null || !audio.isMusicActive()) return 0;
++        if ("dsd".equals(SystemProperties.get("sys.magi.quality", ""))) return 4;
++        int rate = 0;
++        try {
++            for (AudioPlaybackConfiguration c : audio.getActivePlaybackConfigurations()) {
++                rate = Math.max(rate, (Integer) AudioPlaybackConfiguration.class.getMethod("getSampleRate").invoke(c));
++            }
++        } catch (ReflectiveOperationException | RuntimeException e) {
++            rate = 0;
++        }
++        return rate > 192000 ? 4 : rate > 48000 ? 3 : rate == 44100 ? 1 : 2;
++    }
++
++    public void draw(Canvas canvas, float width, int accent, boolean stacked, State s) {
++        mCanvas = canvas;
++        mOn = accent | 0xFF000000;
++        mOff = (accent & 0x00FFFFFF) | 0x2A000000;
++        mDim = (accent & 0x00FFFFFF) | 0x60000000;
++        canvas.save();
++        canvas.scale(width / WIDTH, width / WIDTH);
++        float height = stacked ? STACKED_HEIGHT : WIDE_HEIGHT;
++        if (s.backed) rect(0, 0, WIDTH, height, BACK);
++        frame(1, 1, WIDTH - 2, height - 2, mOn, 2);
++        rect(0, 0, WIDTH, stacked ? 9 : 7, mOn);
++        if (stacked) {
++            text("現在時刻", 10, 34, 16, mOn, true);
++            text("CURRENT TIME", 96, 33, 11, mOn, false);
++            if (s.time) time(12, 48, 56, 122, 335, s);
++            bars(10, 184, 339, 30, s.level, s.backed);
++            power(10, 224, 100, 52, "内部", "INTERNAL", !s.charging);
++            supply(116, 224, 127, 52, 12, s.battery);
++            power(249, 224, 100, 52, "外部", "EXTERNAL", s.charging);
++        } else {
++            text("現在時刻", 8, 23, 12, mOn, true);
++            text("CURRENT TIME", 74, 23, 9, mOn, false);
++            if (s.time) time(10, 34, 41, 74, 246, s);
++            bars(8, 116, 248, 28, s.level, s.backed);
++            power(262, 34, 90, 32, "内部", "INTERNAL", !s.charging);
++            supply(262, 71, 90, 28, 9, s.battery);
++            power(262, 104, 90, 32, "外部", "EXTERNAL", s.charging);
++        }
++        canvas.restore();
++    }
++
++    /** H:MM:SS in seven-segment digits, narrowed when a two-figure hour would not fit. */
++    private void time(float x, float y, float w, float h, float room, State s) {
++        String hour = String.valueOf(s.hour);
++        w = Math.min(w, (room - h * 0.09f) / (4.47f + hour.length() * 1.18f));
++        for (char c : hour.toCharArray()) x = digit(c, x, y, w, h) + w * 0.18f;
++        x = colon(x, y, h, w * 0.17f, w);
++        String minute = two(s.minute);
++        x = digit(minute.charAt(0), x, y, w, h) + w * 0.18f;
++        x = digit(minute.charAt(1), x, y, w, h) + w * 0.2f;
++        x = colon(x, y + h * 0.34f, h * 0.66f, w * 0.12f, w);
++        String second = s.second < 0 ? "  " : two(s.second);
++        x = digit(second.charAt(0), x, y + h * 0.34f, w * 0.62f, h * 0.66f) + w * 0.12f;
++        digit(second.charAt(1), x, y + h * 0.34f, w * 0.62f, h * 0.66f);
++    }
++
++    private static String two(int n) {
++        return n < 10 ? "0" + n : String.valueOf(n);
++    }
++
++    private float colon(float x, float y, float h, float size, float w) {
++        rect(x + h * 0.04f, y + h * 0.28f, size, size, mOn);
++        rect(x, y + h * 0.66f, size, size, mOn);
++        return x + size + w * 0.22f;
++    }
++
++    /** One digit, leaning right, its unlit segments faint. @return where it ends. */
++    private float digit(char c, float x, float y, float w, float h) {
++        String lit = c == ' ' ? "" : new String[] {"abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc",
++                "abc", "abcdefg", "abcfgd"}[c - '0'];
++        float t = w * 0.2f, m = h / 2;
++        for (char k : "abcdefg".toCharArray()) {
++            float[] p;
++            if (k == 'a' || k == 'g' || k == 'd') {
++                p = across(k == 'a' ? t / 2 : k == 'g' ? m : h - t / 2, w, t);
++            } else {
++                float cx = k == 'f' || k == 'e' ? t / 2 : w - t / 2;
++                boolean top = k == 'f' || k == 'b';
++                p = down(cx, top ? t / 2 : m, top ? m : h - t / 2, t);
++            }
++            Path path = new Path();
++            for (int i = 0; i < p.length; i += 2) {
++                float px = x + p[i] + (h - p[i + 1]) * 0.09f, py = y + p[i + 1];
++                if (i == 0) path.moveTo(px, py);
++                else path.lineTo(px, py);
++            }
++            path.close();
++            mPaint.setStyle(Paint.Style.FILL);
++            mPaint.setColor(lit.indexOf(k) >= 0 ? mOn : mOff);
++            mCanvas.drawPath(path, mPaint);
++        }
++        return x + w;
++    }
++
++    private static float[] across(float cy, float w, float t) {
++        float g = 1.2f;
++        return new float[] {g, cy, t / 2 + g, cy - t / 2, w - t / 2 - g, cy - t / 2, w - g, cy,
++                w - t / 2 - g, cy + t / 2, t / 2 + g, cy + t / 2};
++    }
++
++    private static float[] down(float cx, float a, float b, float t) {
++        float g = 1.2f;
++        return new float[] {cx, a + g, cx + t / 2, a + t / 2 + g, cx + t / 2, b - t / 2 - g, cx, b - g,
++                cx - t / 2, b - t / 2 - g, cx - t / 2, a + t / 2 + g};
++    }
++
++    private void bars(float x, float y, float w, float h, int level, boolean backed) {
++        if (backed) rect(x, y, w, h, mOn);
++        else frame(x, y, w, h, mOn, 3);
++        float cell = (w - 8) / LEVELS.length;
++        for (int i = 0; i < LEVELS.length; i++) {
++            float left = x + 4 + i * cell;
++            if (backed) rect(left + 1, y + 4, cell - 2, h - 8, 0xFF0A0402);
++            mPaint.setTextAlign(Paint.Align.CENTER);
++            text(LEVELS[i], left + cell / 2, y + 16, 9, i == level ? mOn : mDim, false);
++            mPaint.setTextAlign(Paint.Align.LEFT);
++            if (i == level) rect(left + 5, y + h - 10, cell - 10, 3, mOn);
++        }
++    }
++
++    private void power(float x, float y, float w, float h, String japanese, String english, boolean lit) {
++        int colour = lit ? mOn : mDim;
++        frame(x, y, w, h, colour, 1.5f);
++        float size = Math.min(20, h * 0.48f);
++        text(japanese, x + 6, y + 3 + size, size, colour, true);
++        text(english, x + 7, y + h - 4, 9, colour, false);
++        if (!lit) return;
++        mPaint.setStyle(Paint.Style.FILL);
++        mPaint.setColor(mOn);
++        for (int i = 0; i < 3; i++) {
++            float left = x + w - 26 + i * 9;
++            Path p = new Path();
++            p.moveTo(left, y + 3);
++            p.rLineTo(5, 0);
++            p.rLineTo(-14, h - 6);
++            p.rLineTo(-5, 0);
++            p.close();
++            mCanvas.drawPath(p, mPaint);
++        }
++    }
++
++    private void supply(float x, float y, float w, float h, float size, int battery) {
++        frame(x, y, w, h, mOn, 1.5f);
++        text("主電源供給システム", x + 4, y + 4 + size, size, mOn, true);
++        text("BATTERY " + battery + "%", x + 4, y + h - 5, size - 1, mOn, false);
++    }
++
++    private void rect(float x, float y, float w, float h, int colour) {
++        mPaint.setStyle(Paint.Style.FILL);
++        mPaint.setColor(colour);
++        mCanvas.drawRect(x, y, x + w, y + h, mPaint);
++    }
++
++    private void frame(float x, float y, float w, float h, int colour, float line) {
++        mPaint.setStyle(Paint.Style.STROKE);
++        mPaint.setStrokeWidth(line);
++        mPaint.setColor(colour);
++        mCanvas.drawRect(x, y, x + w, y + h, mPaint);
++    }
++
++    private void text(String text, float x, float baseline, float size, int colour, boolean serif) {
++        mPaint.setStyle(Paint.Style.FILL);
++        mPaint.setColor(colour);
++        mPaint.setTextSize(size);
++        mPaint.setTypeface(serif ? Typeface.create(Typeface.SERIF, Typeface.BOLD) : Typeface.MONOSPACE);
++        mCanvas.drawText(text, x, baseline, mPaint);
++    }
++}
 diff --git a/packages/SystemUI/res/drawable/magi_power_button.xml b/packages/SystemUI/res/drawable/magi_power_button.xml
 new file mode 100644
 index 000000000..0254c7341
@@ -17504,7 +18066,7 @@ index 000000000..755a0a202
 +unit-00 system_accent1_100=ffc93c system_accent1_200=ffc93c system_accent1_300=ffc93c system_accent1_600=6b5a25 system_primary_dark=ffc93c system_on_primary_dark=241a00 system_primary_container_dark=6b5a25 system_secondary_container_dark=0b2340 system_neutral1_50=f4f8ff system_neutral1_100=f4f8ff system_neutral2_200=8fa8c8 system_neutral1_800=0b2340 system_neutral1_900=050a14 system_surface_dark=050a14 system_background_dark=050a14 system_surface_container_dark=06182e system_surface_container_high_dark=0b2340 system_surface_container_highest_dark=1f4d85 system_on_surface_dark=f4f8ff system_on_surface_variant_dark=8fa8c8 system_outline_variant_dark=1f4d85
 +unit-02 system_accent1_100=ffd23c system_accent1_200=ffd23c system_accent1_300=ffd23c system_accent1_600=6e5a1e system_primary_dark=ffd23c system_on_primary_dark=2a1600 system_primary_container_dark=6e5a1e system_secondary_container_dark=5a101c system_neutral1_50=fff1d6 system_neutral1_100=fff1d6 system_neutral2_200=c9a27a system_neutral1_800=4d0e18 system_neutral1_900=2a0408 system_surface_dark=2a0408 system_background_dark=2a0408 system_surface_container_dark=3a0a12 system_surface_container_high_dark=4d0e18 system_surface_container_highest_dark=7a1220 system_on_surface_dark=fff1d6 system_on_surface_variant_dark=c9a27a system_outline_variant_dark=7a1220
 diff --git a/packages/SystemUI/res/values/config.xml b/packages/SystemUI/res/values/config.xml
-index e0bc1ec0e..6cec2a0bd 100644
+index e0bc1ec0e..3cf679e9a 100644
 --- a/packages/SystemUI/res/values/config.xml
 +++ b/packages/SystemUI/res/values/config.xml
 @@ -107,7 +107,8 @@
@@ -17513,15 +18075,24 @@ index e0bc1ec0e..6cec2a0bd 100644
      <string name="quick_settings_tiles_new_default" translatable="false">
 -        internet,bt,dnd,cast,flashlight,airplane,rotation,wallet,alarm,controls,screenrecord,battery
 +        <!-- MAGI-R4: the R4's own tiles first -->
-+        internet,bt,rotation,custom(org.magir4.audio/.AudioTile),custom(org.magir4.audio/.WorkModeTile),custom(org.magir4.audio/.GainTile),custom(org.magir4.audio/.FlipTile),custom(org.magir4.audio/.RenderTile),dnd,cast,flashlight,airplane,wallet,alarm,controls,screenrecord,battery
++        internet,bt,custom(org.magir4.audio/.WorkModeTile),custom(org.magir4.audio/.AudioTile),rotation,custom(org.magir4.audio/.GainTile),custom(org.magir4.audio/.FlipTile),custom(org.magir4.audio/.RenderTile),dnd,cast,flashlight,airplane,wallet,alarm,controls,screenrecord,battery
      </string>
  
      <!-- The class path of the Safety Quick Settings Tile -->
 diff --git a/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java b/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java
-index 00887f7b4..0dbe7d054 100644
+index 00887f7b4..aacf50456 100644
 --- a/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java
-@@ -464,6 +464,7 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
+@@ -388,6 +388,8 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
+         mSysUIComponent.getInitController().executePostInitTasks();
+         log.traceEnd();
+ 
++        // MAGI-R4: keep the home screen clock current (once, from the system user's process)
++        if (Process.myUserHandle().isSystem()) com.android.systemui.magi.MagiClockFeed.start(this);
+         mServicesStarted = true;
+     }
+ 
+@@ -464,6 +466,7 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
  
      @Override
      public void onConfigurationChanged(@NonNull Configuration newConfig) {
@@ -17744,10 +18315,10 @@ index 000000000..41f38edde
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/magi/MagiBatteryView.java b/packages/SystemUI/src/com/android/systemui/magi/MagiBatteryView.java
 new file mode 100644
-index 000000000..f21fd85b2
+index 000000000..a77730393
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/magi/MagiBatteryView.java
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,153 @@
 +package com.android.systemui.magi;
 +
 +import android.content.BroadcastReceiver;
@@ -17757,6 +18328,8 @@ index 000000000..f21fd85b2
 +import android.graphics.Canvas;
 +import android.graphics.Paint;
 +import android.graphics.Path;
++import android.graphics.PorterDuff;
++import android.graphics.PorterDuffXfermode;
 +import android.os.BatteryManager;
 +import android.os.SystemProperties;
 +import android.view.View;
@@ -17765,9 +18338,10 @@ index 000000000..f21fd85b2
 +
 +/**
 + * MAGI-R4: the battery as five chevrons (or four segments, or an octagon: persist.magi.battery), lit from the left;
-+ * a bolt in front while charging. It grows with the top bar size.
++ * while charging a bolt lies across it, cut out. It grows with the top bar size.
 + */
 +public final class MagiBatteryView extends View {
++    private static final float GAUGE_WIDTH = 23;
 +    private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 +    private int mLevel = 100;
 +    private boolean mCharging;
@@ -17816,34 +18390,46 @@ index 000000000..f21fd85b2
 +    protected void onMeasure(int widthSpec, int heightSpec) {
 +        // 12 dp high in a normal bar; the size overlays raise the dimension below from its 13 sp
 +        float px = getResources().getDimension(R.dimen.status_bar_battery_icon_height) * 12 / 13;
-+        setMeasuredDimension(Math.round(31 * px / 12), Math.round(px));
++        setMeasuredDimension(Math.round(GAUGE_WIDTH * px / 12), Math.round(px));
 +    }
 +
 +    @Override
 +    protected void onDraw(Canvas canvas) {
 +        canvas.scale(getHeight() / 12f, getHeight() / 12f);
 +        int ink = mOnPage ? MagiLook.accent(getContext()) : MagiLook.ink(getContext());
-+        if (mCharging) {
-+            mPaint.setColor(ink);
-+            Path bolt = new Path();
-+            bolt.moveTo(4.5f, 0);
-+            bolt.lineTo(0, 7);
-+            bolt.lineTo(3, 7);
-+            bolt.lineTo(2, 12);
-+            bolt.lineTo(6.5f, 5);
-+            bolt.lineTo(3.5f, 5);
-+            bolt.close();
-+            canvas.drawPath(bolt, mPaint);
++        if (!mCharging) {
++            gauge(canvas, ink);
++            return;
 +        }
++        // charging: a bolt lying across the gauge, cut out of it
++        canvas.saveLayer(0, 0, GAUGE_WIDTH, 12, null);
++        gauge(canvas, ink);
++        Path bolt = new Path();
++        bolt.moveTo(21.1f, 7.6f);
++        bolt.lineTo(9.9f, 1.9f);
++        bolt.lineTo(9.9f, 5.7f);
++        bolt.lineTo(1.9f, 4.4f);
++        bolt.lineTo(13.1f, 10.1f);
++        bolt.lineTo(13.1f, 6.3f);
++        bolt.close();
++        Paint cut = new Paint(Paint.ANTI_ALIAS_FLAG);
++        cut.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
++        cut.setStyle(Paint.Style.FILL_AND_STROKE);
++        cut.setStrokeWidth(0.9f);
++        canvas.drawPath(bolt, cut);
++        canvas.restore();
++    }
++
++    private void gauge(Canvas canvas, int ink) {
 +        int low = mLevel <= 15 ? 0xFFFF2A2A : ink, dim = (ink & 0x00FFFFFF) | 0x50000000;
 +        String shape = SystemProperties.get("persist.magi.battery", "chevrons");
 +        if (shape.equals("octagon")) {
 +            // one long plate with cut corners, filled as far as the charge goes
-+            Path p = plate(8, 0, 31, 12, 3.5f);
++            Path p = plate(0, 0, GAUGE_WIDTH, 12, 3.5f);
 +            mPaint.setColor(dim);
 +            canvas.drawPath(p, mPaint);
 +            canvas.save();
-+            canvas.clipRect(8, 0, 8 + 23 * mLevel / 100f, 12);
++            canvas.clipRect(0, 0, GAUGE_WIDTH * mLevel / 100f, 12);
 +            mPaint.setColor(low);
 +            canvas.drawPath(p, mPaint);
 +            canvas.restore();
@@ -17854,7 +18440,7 @@ index 000000000..f21fd85b2
 +        int lit = mLevel <= 0 ? 0 : (mLevel * cells + 99) / 100;
 +        for (int i = 0; i < cells; i++) {
 +            mPaint.setColor(i >= lit ? dim : low);
-+            float x = 8 + i * (segments ? 5.8f : 4.2f);
++            float x = i * (segments ? 5.8f : 4.2f);
 +            if (segments) {
 +                canvas.drawPath(plate(x, 0, x + 5, 12, 1.6f), mPaint);
 +                continue;
@@ -17886,12 +18472,71 @@ index 000000000..f21fd85b2
 +        return p;
 +    }
 +}
+diff --git a/packages/SystemUI/src/com/android/systemui/magi/MagiClockFeed.java b/packages/SystemUI/src/com/android/systemui/magi/MagiClockFeed.java
+new file mode 100644
+index 000000000..a46a3ddcc
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/magi/MagiClockFeed.java
+@@ -0,0 +1,53 @@
++package com.android.systemui.magi;
++
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.media.AudioManager;
++import android.media.AudioPlaybackConfiguration;
++import android.os.BatteryManager;
++import android.os.Handler;
++import android.os.Looper;
++import android.os.UserHandle;
++
++import java.util.List;
++
++/**
++ * MAGI-R4: tells the home screen clock widget when what it shows has changed. SystemUI is always running; the
++ * audio app is not, and may not register for these broadcasts from its manifest.
++ */
++public final class MagiClockFeed {
++    private MagiClockFeed() {
++    }
++
++    public static void start(Context context) {
++        Handler handler = new Handler(Looper.getMainLooper());
++        Runnable send = () -> context.sendBroadcastAsUser(new Intent("org.magir4.audio.CLOCK_REFRESH")
++                .setClassName("org.magir4.audio", "org.magir4.audio.ClockWidget"), UserHandle.CURRENT);
++        // a moment later, so that the new track's sample rate is in, and a burst of changes sends once
++        Runnable soon = () -> {
++            handler.removeCallbacks(send);
++            handler.postDelayed(send, 1500);
++        };
++        context.registerReceiver(new BroadcastReceiver() {
++            private int mShown = -1;
++
++            @Override
++            public void onReceive(Context c, Intent intent) {
++                int state = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 2
++                        + (intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0 ? 1 : 0);
++                if (state == mShown) return;
++                mShown = state;
++                soon.run();
++            }
++        }, new IntentFilter(Intent.ACTION_BATTERY_CHANGED), Context.RECEIVER_NOT_EXPORTED);
++        context.getSystemService(AudioManager.class).registerAudioPlaybackCallback(
++                new AudioManager.AudioPlaybackCallback() {
++                    @Override
++                    public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
++                        soon.run();
++                    }
++                }, handler);
++    }
++}
 diff --git a/packages/SystemUI/src/com/android/systemui/magi/MagiDatePlate.java b/packages/SystemUI/src/com/android/systemui/magi/MagiDatePlate.java
 new file mode 100644
-index 000000000..0bf6ec8b3
+index 000000000..cb3d191d1
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/magi/MagiDatePlate.java
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,77 @@
 +package com.android.systemui.magi;
 +
 +import android.content.Context;
@@ -17901,6 +18546,7 @@ index 000000000..0bf6ec8b3
 +import android.graphics.Typeface;
 +import android.text.Spannable;
 +import android.text.SpannableStringBuilder;
++import android.text.style.RelativeSizeSpan;
 +import android.text.style.ReplacementSpan;
 +
 +import java.util.Calendar;
@@ -17918,23 +18564,34 @@ index 000000000..0bf6ec8b3
 +    public static CharSequence after(Context context, CharSequence clock, Calendar now) {
 +        String day = String.valueOf(now.get(Calendar.DAY_OF_MONTH));
 +        SpannableStringBuilder out = new SpannableStringBuilder(clock).append(' ').append(day);
++        // the clock's AM/PM shrinking stretches over text appended to it, which left the plate tiny and tight
++        for (RelativeSizeSpan span : out.getSpans(0, out.length(), RelativeSizeSpan.class)) {
++            int from = out.getSpanStart(span), to = out.getSpanEnd(span);
++            if (to > clock.length()) out.setSpan(span, from, clock.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
++        }
 +        out.setSpan(new MagiDatePlate(MagiLook.behind(context)), out.length() - day.length(), out.length(),
 +                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 +        return out;
 +    }
 +
 +    private static float side(Paint paint) {
-+        return paint.getTextSize() * 1.2f;
++        return paint.getTextSize() * 1.3f;
++    }
++
++    /** Space between the clock and the plate, beside the blank already there. */
++    private static float lead(Paint paint) {
++        return paint.getTextSize() * 0.35f;
 +    }
 +
 +    @Override
 +    public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
-+        return Math.round(side(paint));   // no metrics of its own: the line stays the clock's
++        return Math.round(lead(paint) + side(paint));   // no metrics of its own: the line stays the clock's
 +    }
 +
 +    @Override
 +    public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom,
 +            Paint paint) {
++        x += lead(paint);
 +        float side = side(paint), cut = side * 0.28f;
 +        float middle = y - paint.getTextSize() * 0.36f, t = middle - side / 2;   // centred on the digits
 +        mOctagon.rewind();
@@ -17951,7 +18608,7 @@ index 000000000..0bf6ec8b3
 +        Paint digits = new Paint(paint);
 +        digits.setColor(mBehind);
 +        digits.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
-+        digits.setTextSize(side * 0.64f);
++        digits.setTextSize(side * 0.68f);
 +        digits.setTextAlign(Paint.Align.CENTER);
 +        canvas.drawText(text, start, end, x + side / 2,
 +                middle - (digits.ascent() + digits.descent()) / 2, digits);
@@ -18251,6 +18908,20 @@ index 000000000..bddbb2017
 +        }
 +    }
 +}
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/data/repository/DefaultLargeTilesRepository.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/data/repository/DefaultLargeTilesRepository.kt
+index 9a1671df6..e3e8036ff 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/panels/data/repository/DefaultLargeTilesRepository.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/panels/data/repository/DefaultLargeTilesRepository.kt
+@@ -31,6 +31,9 @@ class DefaultLargeTilesRepositoryImpl @Inject constructor() : DefaultLargeTilesR
+         setOf(
+             TileSpec.create("internet"),
+             TileSpec.create("bt"),
++            // MAGI-R4: these two say what they do
++            TileSpec.create("custom(org.magir4.audio/.WorkModeTile)"),
++            TileSpec.create("custom(org.magir4.audio/.AudioTile)"),
+             TileSpec.create("dnd"),
+             TileSpec.create("cast"),
+         )
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt
 index 0ae396615..5b13a171d 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/CommonTile.kt
@@ -18664,7 +19335,7 @@ index 97c71b2c3..4ba035272 100644
  
          setIncludeFontPadding(false);
 +        // MAGI-R4: the XML text appearance is applied without setTextAppearance, so set the font here too
-+        MagiLook.observe(context, this::magiFont);
++        MagiLook.observe(context, () -> { magiFont(); updateClock(true); });  // the plate too
 +    }
 +
 +    /** MAGI-R4: every clock is set in the serif, whatever text appearance it is given. */

@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.window.OnBackInvokedDispatcher;
 
 /**
@@ -35,6 +36,10 @@ public final class LockActivity extends Activity {
         });
         setShowWhenLocked(!preview);
         view = new LockView(this, style, this::unlock);
+        if (LockView.DECK.equals(style)) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+            getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
         setContentView(view);
         WindowInsetsController bars = getWindow().getInsetsController();
         bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);

@@ -1,0 +1,16 @@
+diff --git a/app/src/main/java/org/lineageos/glimpse/viewmodels/IntentsViewModel.kt b/app/src/main/java/org/lineageos/glimpse/viewmodels/IntentsViewModel.kt
+index b529e14..02b63d4 100644
+--- a/app/src/main/java/org/lineageos/glimpse/viewmodels/IntentsViewModel.kt
++++ b/app/src/main/java/org/lineageos/glimpse/viewmodels/IntentsViewModel.kt
+@@ -216,7 +216,10 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
+                     ) ?: false,
+                 )
+ 
+-                Intent.ACTION_SET_WALLPAPER -> ParsedIntent.SetWallpaperIntent()
++                // pick an image; AlbumFragment then hands it to the wallpaper cropper
++                Intent.ACTION_SET_WALLPAPER -> ParsedIntent.PickIntent(
++                    MediaType.IMAGE, MimeUtils.MIME_TYPE_IMAGE_ANY, false
++                )
+ 
+                 else -> run {
+                     Log.e(LOG_TAG, "Unknown intent action ${intent.action}")

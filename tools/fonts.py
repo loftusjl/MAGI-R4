@@ -17,6 +17,10 @@ FAMILIES = """    <family customizationType="new-named-family" name="inter">
         <font weight="400" style="normal">ShipporiMinchoB1-ExtraBold.ttf</font>
     </family>
 """
+SEGMENTS = """    <family customizationType="new-named-family" name="magi-seg">
+        <font weight="400" style="normal">MagiSegments.ttf</font>
+    </family>
+"""
 # Android 16's screens ask for Google Sans Flex under many family names: give them all Inter
 INTER = {400: "Inter-Regular.ttf", 500: "Inter-SemiBold.ttf", 600: "Inter-SemiBold.ttf", 700: "Inter-Bold.ttf",
          800: "Inter-ExtraBold.ttf"}
@@ -42,4 +46,6 @@ if 'magir4-mincho' not in s:
     end = '</fonts-modification>'
     assert end in s, p
     s = s.replace(end, FAMILIES + end)
+if 'magi-seg' not in s:   # the widget clock's digits: a launcher only uses system families
+    s = s.replace('</fonts-modification>', SEGMENTS + '</fonts-modification>')
 p.write_text(s)

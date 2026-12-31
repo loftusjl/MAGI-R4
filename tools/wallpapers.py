@@ -12,7 +12,7 @@ if not os.path.isdir(src):
 SCREEN = (750, 1334)
 # the picture each theme puts up; MAGI-R4's own one stays in the picker as wp_<theme>_magi
 THEME = {"unit_01": "shinji/wp12767628.jpg", "unit_00": "rei/1018819.png",
-         "unit_02": "asuka/wp12767647.jpg", "magi_amber": "evangelion/777463.png"}
+         "unit_02": "asuka/wp12767647.jpg"}
 drawable = os.path.join(app, "res/drawable-nodpi")
 for f in os.listdir(drawable):
     if f.startswith("wp_own_"):

@@ -25,7 +25,7 @@ import java.util.Locale;
  * @remarks Drawn in a 375 x 667 design space fitted to the view. Without an unlock action it is a still thumbnail.
  */
 final class LockView extends View {
-    static final String MAGI = "magi", SYNC = "sync", FIELD = "field", CAGE = "cage";
+    static final String MAGI = "magi", SYNC = "sync", FIELD = "field", CAGE = "cage", DECK = "deck";
     private static final float W = 375, H = 667, UNLOCK = 0.97f, TRACK_Y = 576, PUSH = 170;
     // Fixed colours, not the theme's: red, amber and green say where the unlock stands, whatever theme is on.
     private static final int OR = 0xFFFF7300, YE = 0xFFFFD21A;
@@ -45,8 +45,11 @@ final class LockView extends View {
         }
     };
 
-    private float p, open, phase, downX, downY;
+    private final Deck deck;
+    private float p, open, phase, downX, downY, eject;
     private boolean dragging;
+    private final Runnable again = this::invalidate;
+    private boolean onReel;   // the finger is on one of the tape deck's reels
     private long last;
     private ValueAnimator back;
 
@@ -54,6 +57,7 @@ final class LockView extends View {
         super(c);
         this.style = style;
         this.onUnlock = onUnlock;
+        deck = style.equals(DECK) ? new Deck(c) : null;
         if (onUnlock == null) p = 0.6f;
         setContentDescription("Lock screen. " + hint(false));
     }
@@ -62,7 +66,7 @@ final class LockView extends View {
     void reset() {
         if (back != null) back.cancel();
         dragging = false;
-        p = open = 0;
+        p = open = eject = 0;
         invalidate();
     }
 
@@ -73,6 +77,9 @@ final class LockView extends View {
 
     @Override protected void onDetachedFromWindow() {
         removeCallbacks(tick);
+        removeCallbacks(again);
+        if (deck != null) deck.cancel();
+        onReel = false;
         super.onDetachedFromWindow();
     }
 
@@ -84,35 +91,73 @@ final class LockView extends View {
         if (onUnlock == null) return false;
         float s = scale(), x = (e.getX() - (getWidth() - W * s) / 2) / s, y = (e.getY() - (getHeight() - H * s) / 2) / s;
         boolean up = style.equals(FIELD);
+        if (eject > 0) return true;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 // the drag starts on the track, or in the lower half for the upward push, so a brush does nothing
-                if (up ? y < 360 : y < TRACK_Y - 24) return false;
+                if (up ? y < 360 : y < TRACK_Y - 24) {
+                    if (deck == null || !deck.press(x, y, this::invalidate)) return false;
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    onReel = true;
+                    downX = x;
+                    downY = y;
+                    return true;
+                }
                 if (back != null) back.cancel();
                 dragging = true;
                 downX = x;
                 downY = y;
                 return true;
             case MotionEvent.ACTION_MOVE:
+                if (onReel && Math.hypot(x - downX, y - downY) > 40) {
+                    onReel = false;
+                    deck.cancel();
+                }
+                if (onReel) return true;
                 if (!dragging) return false;
                 float was = p;
-                p = Math.max(0, Math.min(1, up ? (downY - y) / PUSH : (x - downX) / 265));
+                p = Math.max(0, Math.min(1, up ? (downY - y) / PUSH : (x - downX) / (deck != null ? Deck.TRAVEL : 265)));
                 if (was < UNLOCK && p >= UNLOCK) performHapticFeedback(HapticFeedbackConstants.CONFIRM);
                 invalidate();
                 return true;
             case MotionEvent.ACTION_UP:
+                if (onReel) {
+                    onReel = false;
+                    deck.release();
+                    invalidate();
+                    return true;
+                }
                 if (!dragging) return false;
                 dragging = false;
-                if (p >= UNLOCK) onUnlock.run();
+                if (p >= UNLOCK && deck != null) eject();
+                else if (p >= UNLOCK) onUnlock.run();
                 else windBack();
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                if (onReel) {
+                    onReel = false;
+                    deck.cancel();
+                }
                 dragging = false;
                 windBack();
                 return true;
             default:
                 return true;
         }
+    }
+
+    /** The deck leaves off the top, then the unlock goes ahead. */
+    private void eject() {
+        ValueAnimator out = ValueAnimator.ofFloat(0, 1);
+        out.setDuration(320);
+        out.setInterpolator(new android.view.animation.AccelerateInterpolator());
+        out.addUpdateListener(a -> {
+            eject = (float) a.getAnimatedValue();
+            invalidate();
+            if (eject >= 1) post(onUnlock);
+        });
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        out.start();
     }
 
     private void windBack() {
@@ -149,6 +194,7 @@ final class LockView extends View {
             case MAGI: return "SLIDE TO CALL THE VOTE";
             case SYNC: return "SLIDE TO SYNCHRONIZE";
             case FIELD: return "PUSH UP";
+            case DECK: return "DRAG THE LATCH";
             default: return "SLIDE TO RELEASE";
         }
     }
@@ -157,6 +203,7 @@ final class LockView extends View {
         long now = SystemClock.uptimeMillis();
         float dt = last == 0 ? 16 : Math.min(48, now - last);
         last = now;
+        if (LockTint.load(getContext())) Deck.repaint();
         boolean live = onUnlock != null, motion = live && ValueAnimator.areAnimatorsEnabled();
         float wanted = done() ? 1 : 0;
         open = motion ? (wanted > open ? Math.min(wanted, open + dt / 260) : Math.max(wanted, open - dt / 160)) : wanted;
@@ -164,8 +211,21 @@ final class LockView extends View {
         boolean idles = motion && (style.equals(SYNC) || style.equals(FIELD));
         if (idles) phase += dt * 0.0022f;
 
-        canvas.drawColor(BG);
         float s = scale();
+        if (deck != null) {
+            // no background of its own: the wallpaper shows where the ejected deck was
+            canvas.save();
+            canvas.translate((getWidth() - W * s) / 2, (getHeight() - H * s) / 2);
+            canvas.scale(s, s);
+            deck.draw(canvas, p, eject);
+            canvas.restore();
+            last = 0;
+            // reels while playing; the clamps' light breathes either way
+            removeCallbacks(again);   // one redraw waiting, however many drew this one
+            if (live && (motion || deck.playing())) postDelayed(again, deck.playing() ? 33 : 90);
+            return;
+        }
+        canvas.drawColor(LockTint.of(BG));
         canvas.save();
         canvas.translate((getWidth() - W * s) / 2, (getHeight() - H * s) / 2);
         canvas.scale(s, s);
@@ -211,6 +271,8 @@ final class LockView extends View {
         if (done()) return GR;
         if (style.equals(MAGI)) return RD;
         if (!style.equals(SYNC)) return OR;
+        // with a theme on, it rests in the theme's colour instead of starting red
+        if (LockTint.themed()) return p < 0.7f ? OR : p < UNLOCK ? YE : GR;
         if (p < 0.4f) return Color.blend(RD, OR, p / 0.4f);
         if (p < 0.7f) return Color.blend(OR, YE, (p - 0.4f) / 0.3f);
         return Color.blend(YE, GR, clamp((p - 0.7f) / (UNLOCK - 0.7f)));
@@ -397,13 +459,13 @@ final class LockView extends View {
 
     private void fill(Canvas canvas, int colour) {
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(colour);
+        paint.setColor(LockTint.of(colour));
     }
 
     private void stroke(Canvas canvas, int colour, float width) {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(width);
-        paint.setColor(colour);
+        paint.setColor(LockTint.of(colour));
         canvas.drawPath(path, paint);
         paint.setStyle(Paint.Style.FILL);
     }
