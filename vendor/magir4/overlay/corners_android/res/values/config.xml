@@ -1,4 +1,6 @@
 <resources>
     <dimen name="config_dialogCornerRadius">16dp</dimen>
     <dimen name="config_bottomDialogCornerRadius">16dp</dimen>
+    <!-- wallpapers at their own size: ours are drawn for the screen, and 1.1 cut their edges off -->
+    <item name="config_wallpaperMaxScale" format="float" type="dimen">1</item>
 </resources>

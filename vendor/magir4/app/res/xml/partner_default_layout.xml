@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen of a fresh install (read by the launcher from its partner app): the MAGI-R4 clock across the
+     top, four apps in the dock. -->
+<favorites xmlns:launcher="http://schemas.android.com/apk/res-auto/com.android.launcher3">
+    <appwidget launcher:packageName="org.magir4.audio" launcher:className="org.magir4.audio.ClockWidget"
+        launcher:screen="0" launcher:x="0" launcher:y="0" launcher:spanX="4" launcher:spanY="2" />
+    <favorite launcher:container="-101" launcher:screen="0" launcher:x="0" launcher:y="0"
+        launcher:packageName="com.hiby.music" launcher:className="com.hiby.music.Activity.StartActivity" />
+    <favorite launcher:container="-101" launcher:screen="1" launcher:x="1" launcher:y="0"
+        launcher:packageName="org.lineageos.twelve" launcher:className="org.lineageos.twelve.MainActivity" />
+    <favorite launcher:container="-101" launcher:screen="2" launcher:x="2" launcher:y="0"
+        launcher:packageName="org.magir4.audio" launcher:className="org.magir4.audio.AudioConsole" />
+    <favorite launcher:container="-101" launcher:screen="3" launcher:x="3" launcher:y="0"
+        launcher:packageName="org.lineageos.jelly" launcher:className="org.lineageos.jelly.MainActivity" />
+</favorites>

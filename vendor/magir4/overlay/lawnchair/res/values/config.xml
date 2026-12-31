@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- At a Glance starts off the home screen; it can be switched on in Lawnchair's settings -->
+    <bool name="config_default_enable_smartspace">false</bool>
+    <!-- no search bar in the dock -->
+    <string name="config_default_hotseat_mode" translatable="false">disabled</string>
+    <!-- no suggested apps taking over the dock -->
+    <string name="config_default_prediction_mode" translatable="false">none</string>
+    <bool name="config_default_show_suggested_apps_at_drawer_top">false</bool>
+    <!-- no dock: its strip was lost to widgets -->
+    <bool name="config_default_show_hotseat">false</bool>
+</resources>

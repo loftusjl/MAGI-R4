@@ -1,6 +1,7 @@
 package org.magir4.audio;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.om.OverlayManager;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -35,8 +36,8 @@ final class Sys {
         {"vol_restore", "vol_restore", "last"},
         {"vol_boot", "vol_boot", "20"},
         {"btn_wake", "btn_wake", "0"},
-        {"led_mode", "led", "hiby", "hiby=on", "off=off", "custom=custom"},
-        {"led_color", "led_color", "00a0ff"},
+        {"led_mode", "led", "custom", "hiby=on", "off=off", "custom=custom"},
+        {"led_color", "led_color", "ffb020"},
         {"led_bright", "led_bright", "60"},
         {"led_effect", "led_effect", "solid"},
         {"led_charge", "led_charge", "1"},
@@ -95,6 +96,7 @@ final class Sys {
             }
             Device.set(c, k[1], raw);
             if (name.equals("theme") && Themes.matchWallpaper()) wallpaper(c, value);
+            if (name.equals("theme")) accent(c);
             if (name.equals("lock")) LockService.sync(c);
             if (name.equals("bar_size")) barSize(c, value);
             if (name.equals("led_mode")) lights(c, value);
@@ -102,6 +104,16 @@ final class Sys {
             return true;
         }
         return false;
+    }
+
+    /** Tells the clocks the theme's colour: the lock screen's read the property, the widget is redrawn. */
+    static void accent(Context c) {
+        int colour = Themes.colour(c, Themes.current(), "primary", 0);
+        Device.set(c, "accent", colour == 0 ? "" : String.format("%06x", colour & 0xFFFFFF));
+        ClockWidget.refresh(c);
+        IconService.sync(c);   // it redraws the icons once the new colours are in
+        // M4RT33's widgets follow the theme without being opened
+        c.sendBroadcast(new Intent("net.stytches.m4rt33.THEME_CHANGED").setPackage("net.stytches.m4rt33"));
     }
 
     /** The theme's picture, if it has one, on the home and lock screens. */

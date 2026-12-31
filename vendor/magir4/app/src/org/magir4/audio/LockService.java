@@ -38,7 +38,9 @@ public final class LockService extends Service {
 
     /** @returns the chosen {@link LockView} style, or {@link #OFF} for none. */
     static String style(Context c) {
-        return Device.get("lock", OFF);
+        String chosen = Device.get("lock", OFF);
+        // M4RT33 was removed: still a MAGI-R4 lock screen
+        return LockView.DECK.equals(chosen) && !Deck.available(c) ? LockView.CAGE : chosen;
     }
 
     /** Starts or stops the service to match the choice. */

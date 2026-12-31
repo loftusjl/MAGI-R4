@@ -1,0 +1,15 @@
+diff --git a/src/org/lineageos/setupwizard/util/SetupWizardUtils.java b/src/org/lineageos/setupwizard/util/SetupWizardUtils.java
+index 3dd35a5..ee66a93 100644
+--- a/src/org/lineageos/setupwizard/util/SetupWizardUtils.java
++++ b/src/org/lineageos/setupwizard/util/SetupWizardUtils.java
+@@ -81,8 +81,8 @@ public class SetupWizardUtils {
+     }
+ 
+     public static boolean hasTelephony(Context context) {
+-        PackageManager packageManager = context.getPackageManager();
+-        return packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY);
++        // MAGI-R4: a music player. Its chip set reports telephony, so setup asked for a SIM card
++        return false;
+     }
+ 
+     public static boolean hasRecoveryUpdater(Context context) {

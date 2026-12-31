@@ -22,7 +22,7 @@ PRODUCT_PACKAGES += \
     magi_default_volume_tables_link \
     magi_r_submix_audio_policy_configuration_link
 
-PRODUCT_PACKAGES += Lawnchair
+PRODUCT_PACKAGES += Lawnchair Magir4Lawnchair
 
 # personal builds only: os/build.sh adds these files (tools/widevine.py)
 $(call inherit-product-if-exists, vendor/magir4/widevine/widevine.mk)
@@ -79,6 +79,7 @@ PRODUCT_PRODUCT_PROPERTIES += \
 
 # test19's look: Inter as the system font (the Mincho family is there for M4RT33), 16 dp card corners
 PRODUCT_PACKAGES += Magir4FontInter Magir4CornersAndroid Magir4CornersSystemUI
+PRODUCT_COPY_FILES += vendor/magir4/fonts/MagiSegments.ttf:$(TARGET_COPY_OUT_PRODUCT)/fonts/MagiSegments.ttf
 PRODUCT_COPY_FILES += $(foreach f,Inter-Regular.ttf Inter-SemiBold.ttf Inter-Bold.ttf Inter-ExtraBold.ttf \
     ShipporiMinchoB1-ExtraBold.ttf,vendor/magir4/fonts/$(f):$(TARGET_COPY_OUT_PRODUCT)/fonts/$(f))
 PRODUCT_COPY_FILES += $(foreach f,OFL-Inter.txt OFL-ShipporiMinchoB1.txt, \

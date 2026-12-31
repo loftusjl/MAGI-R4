@@ -43,7 +43,8 @@ case "$1" in
              system/media:system_media system/vold:system_vold \
              packages/wallpapers/LivePicker:packages_wallpapers_LivePicker \
              lineage-sdk:lineage-sdk vendor/lineage:vendor_lineage packages/modules/Bluetooth:packages_modules_Bluetooth \
-             device/phh/treble:device_phh_treble; do
+             device/phh/treble:device_phh_treble \
+             packages/apps/SetupWizard:packages_apps_SetupWizard packages/apps/Glimpse:packages_apps_Glimpse; do
       git -C "${p%:*}" apply --3way "$OS/patches/${p#*:}.patch"
     done
     mkdir -p vendor/magir4 vendor/magir4-keys "$OS/keys"

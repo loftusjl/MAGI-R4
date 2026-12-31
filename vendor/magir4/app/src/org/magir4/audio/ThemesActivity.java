@@ -49,7 +49,8 @@ public final class ThemesActivity extends Activity {
         {LockView.MAGI, "MAGI consensus", "Slide: three computers vote you in"},
         {LockView.SYNC, "Sync ratio", "Slide: two waves lock into one"},
         {LockView.FIELD, "A.T. field", "Push up: the barrier shatters"},
-        {LockView.CAGE, "Cage bulkhead", "Slide: locks release, doors part"}};
+        {LockView.CAGE, "Cage bulkhead", "Slide: locks release, doors part"},
+        {LockView.DECK, "M4RT33 tape deck", "Drag: clamps pull back, deck ejects"}};
     private static final int ICONS = 1, TOP_BAR = 2, LOCK = 3;
     private static final String[] TABS = {"Theme", "Icons", "Top bar", "Lock"};
 
@@ -143,7 +144,10 @@ public final class ThemesActivity extends Activity {
         } else if (tab == LOCK) {
             note("A PIN or pattern, if you have one, is still asked for after the gesture.");
             String chosen = Device.get("lock", LockService.OFF);
-            for (String[] lock : LOCKS) screen.addView(lockCard(lock, lock[0].equals(chosen)));
+            for (String[] lock : LOCKS) {
+                if (lock[0].equals(LockView.DECK) && !Deck.available(this)) continue;
+                screen.addView(lockCard(lock, lock[0].equals(chosen)));
+            }
         } else if (tab == TOP_BAR) {
             note("The top bar, its battery and its height. Choose, check the preview, then Apply.");
             header("Style");
